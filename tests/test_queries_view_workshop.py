@@ -10,7 +10,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
 from database import db_manager as db
 
@@ -454,3 +454,56 @@ def test_editor_status_bar_shows_cursor_position_and_line_count(qapp, test_db):
     view.editor.editor.insertPlainText("\nFROM t")
     assert view.lbl_position.text() == "ligne 2, col 7"
     assert view.lbl_line_count.text() == "2 lignes"
+
+
+def test_query_card_shows_the_ecrit_badge_only_for_a_write_query(qapp, test_db):
+    """C10 (lot C-Requetes-SQL-2) : la pastille "écrit" n'apparaît que sur une requête classée
+    WRITE par classify_sql, jamais sur une requête de lecture."""
+    from ui.main_window.queries_view import QueriesView
+
+    db.create_sql_query(name="hist-card-read", sql_text="SELECT 1")
+    db.create_sql_query(name="hist-card-write", sql_text="DELETE FROM t")
+
+    view = QueriesView()
+    cards = {
+        view.list_widget.itemWidget(view.list_widget.item(i)).query_id:
+            view.list_widget.itemWidget(view.list_widget.item(i))
+        for i in range(view.list_widget.count())
+    }
+    read_card = next(c for c in cards.values() if c.classification == "READ")
+    write_card = next(c for c in cards.values() if c.classification == "WRITE")
+    assert not any(lbl.text() == "écrit" for lbl in read_card.findChildren(QLabel))
+    assert any(lbl.text() == "écrit" for lbl in write_card.findChildren(QLabel))
+
+
+def test_usage_filter_isolates_read_write_and_unused_queries(qapp, test_db):
+    """C10 : les pastilles Lecture/Écriture/Inutilisées filtrent la bibliothèque, combinées à la
+    recherche déjà existante."""
+    from ui.main_window.queries_view import QueriesView
+
+    q_read = db.create_sql_query(name="filter-read", sql_text="SELECT 1")
+    q_write = db.create_sql_query(name="filter-write", sql_text="DELETE FROM t")
+    q_unused = db.create_sql_query(name="filter-unused", sql_text="SELECT 2")
+
+    view = QueriesView()
+
+    def visible_ids():
+        ids = []
+        for i in range(view.list_widget.count()):
+            item = view.list_widget.item(i)
+            if not item.isHidden():
+                ids.append(view.list_widget.itemWidget(item).query_id)
+        return set(ids)
+
+    view._set_usage_filter("READ")
+    assert visible_ids() == {q_read.id, q_unused.id}
+
+    view._set_usage_filter("WRITE")
+    assert visible_ids() == {q_write.id}
+
+    view._set_usage_filter("UNUSED")
+    assert visible_ids() == {q_read.id, q_write.id, q_unused.id}  # aucune n'est utilisée par un pipeline
+
+    view._set_usage_filter("ALL")
+    view.inp_search.setText("filter-write")
+    assert visible_ids() == {q_write.id}

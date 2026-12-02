@@ -19,8 +19,15 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit, QComboBox, QMessageBox, QFileDialog, QAbstractItemView, QSizePolicy,
 )
 from ui.styles import COLORS, FONT_MONO
-from ui.sql_editor import SqlEditorWidget
+from ui.sql_editor import SqlEditorWidget, classify_sql
 from .widgets import _action_btn, _make_search_input
+
+# C10 (lot C-Requetes-SQL-2) : filtres de la bibliothèque — "ALL" est la valeur par défaut, les
+# autres correspondent à classify_sql() ("READ"/"WRITE") sauf "UNUSED" (compte d'usage à 0, déjà
+# calculé par ailleurs, sans rapport avec la classification lecture/écriture).
+_USAGE_FILTER_OPTIONS = [
+    ("Toutes", "ALL"), ("Lecture", "READ"), ("Écriture", "WRITE"), ("Inutilisées", "UNUSED"),
+]
 
 
 # ──────────────────────────────────────────────
@@ -58,6 +65,19 @@ class _QueryCard(QFrame):
         name.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         top.addWidget(name, stretch=1)
 
+        # C10 : pastille "écrit" — seulement pour une requête classée WRITE, jamais pour READ
+        # (aucune pastille sur la maquette pour une requête de lecture).
+        self.classification = classify_sql(query.sql_text)
+        self.usage_count = usage_count
+        if self.classification == "WRITE":
+            badge_write = QLabel("écrit")
+            badge_write.setStyleSheet(
+                f"background: transparent; color: {COLORS['warning']}; font-size: 10px; "
+                f"font-weight: 700; padding: 1px 6px; border-radius: 8px; "
+                f"border: 1px solid {COLORS['border_warning']};"
+            )
+            top.addWidget(badge_write)
+
         badge = QLabel(f"{usage_count} pipeline(s)" if usage_count else "Aucun")
         badge_bg = "rgba(62,143,176,.18)" if usage_count else COLORS["bg_card"]
         badge_fg = COLORS["signal_pale"] if usage_count else COLORS["text_dim"]
@@ -92,8 +112,14 @@ class _QueryCard(QFrame):
 
         self.set_active(False)
 
-    def matches(self, needle: str) -> bool:
-        return not needle or needle in self._search_text
+    def matches(self, needle: str, usage_filter: str = "ALL") -> bool:
+        if needle and needle not in self._search_text:
+            return False
+        if usage_filter == "UNUSED":
+            return self.usage_count == 0
+        if usage_filter in ("READ", "WRITE"):
+            return self.classification == usage_filter
+        return True
 
     def set_active(self, active: bool):
         self._active = active
@@ -117,6 +143,7 @@ class QueriesView(QWidget):
     def __init__(self):
         super().__init__()
         self._active_id: int | None = None
+        self._usage_filter = "ALL"   # C10, lot C-Requetes-SQL-2
         self._build_ui()
         self.refresh()
 
@@ -162,6 +189,24 @@ class QueriesView(QWidget):
         self.inp_search.setMaximumWidth(16_777_215)   # occupe la largeur du panneau, pas 240px fixe
         self.inp_search.textChanged.connect(self._on_search_changed)
         layout.addWidget(self.inp_search)
+
+        # C10 : pastilles filtrantes — même patron visuel que les segments de statut de
+        # l'Historique (_set_active_status), état purement local à cet écran. Stylées ici
+        # directement (sans passer par _set_usage_filter, qui appelle _apply_search_filter —
+        # self.list_widget n'existe pas encore à ce stade de _build_sidebar) ; refresh() (appelé
+        # juste après _build_ui() dans __init__) applique le filtre une fois la liste construite.
+        usage_row = QHBoxLayout(); usage_row.setSpacing(6)
+        self._usage_buttons = {}
+        for label, value in _USAGE_FILTER_OPTIONS:
+            btn = QPushButton(label)
+            btn.setFixedHeight(24)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.clicked.connect(lambda _, v=value: self._set_usage_filter(v))
+            self._usage_buttons[value] = btn
+            self._style_usage_btn(btn, value == self._usage_filter)
+            usage_row.addWidget(btn)
+        usage_row.addStretch()
+        layout.addLayout(usage_row)
 
         btn_new = QPushButton("+ Nouvelle requête")
         btn_new.setFixedHeight(32)
@@ -430,7 +475,23 @@ class QueriesView(QWidget):
         for i in range(self.list_widget.count()):
             item = self.list_widget.item(i)
             card = self.list_widget.itemWidget(item)
-            item.setHidden(not card.matches(needle))
+            item.setHidden(not card.matches(needle, self._usage_filter))
+
+    @staticmethod
+    def _style_usage_btn(btn: QPushButton, active: bool):
+        btn.setStyleSheet(
+            f"QPushButton {{ border-radius: 12px; padding: 0 9px; font-size: 11.5px; "
+            f"background: {COLORS['bg_hover'] if active else 'transparent'}; "
+            f"color: {COLORS['text_main'] if active else COLORS['text_dim']}; "
+            f"border: 1px solid {COLORS['border_strong'] if active else COLORS['border']}; }}"
+            f"QPushButton:hover {{ border-color: {COLORS['accent']}; color: {COLORS['text_main']}; }}"
+        )
+
+    def _set_usage_filter(self, value: str):
+        self._usage_filter = value
+        for v, btn in self._usage_buttons.items():
+            self._style_usage_btn(btn, v == value)
+        self._apply_search_filter()
 
     # ── Sélection ──────────────────────────────
 

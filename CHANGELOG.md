@@ -29,6 +29,15 @@ bas pour son introduction).
 
 ## [Non publié]
 
+## [0.64.0] - 2026-12-02
+
+### Ajouté
+- **Refonte, lot C-Requetes-SQL-2** — dans l'atelier Requêtes SQL : chaque requête est classée
+  lecture ou écriture (nouvelle fonction `classify_sql`, même analyse que le futur aperçu des
+  résultats) ; une pastille « écrit » apparaît sur la carte d'une requête qui modifie des
+  données ; des filtres « Toutes »/« Lecture »/« Écriture »/« Inutilisées » permettent d'isoler
+  les requêtes de la bibliothèque, combinés à la recherche déjà existante.
+
 ## [0.63.0] - 2026-12-02
 
 ### Ajouté

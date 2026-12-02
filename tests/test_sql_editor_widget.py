@@ -229,3 +229,32 @@ def test_close_bar_hides_and_clears_matches(qapp):
     w._find_bar.close_bar()
     assert w._find_bar.isHidden()
     assert w._find_bar._matches == []
+
+
+def test_classify_sql_reads_a_single_select_including_cte():
+    """C10 (lot C-Requetes-SQL-2) : même règle que C1 — une seule instruction SELECT, CTE
+    WITH … SELECT compris, est classée "READ"."""
+    from ui.sql_editor import classify_sql
+
+    assert classify_sql("SELECT 1 FROM dual") == "READ"
+    assert classify_sql("WITH a AS (SELECT 1) SELECT * FROM a") == "READ"
+
+
+def test_classify_sql_writes_for_anything_else():
+    from ui.sql_editor import classify_sql
+
+    assert classify_sql("INSERT INTO t VALUES (1)") == "WRITE"
+    assert classify_sql("UPDATE t SET a = 1") == "WRITE"
+    assert classify_sql("DELETE FROM t") == "WRITE"
+    assert classify_sql("CREATE TABLE t (a INT)") == "WRITE"
+    assert classify_sql("SELECT 1; SELECT 2") == "WRITE"
+
+
+def test_classify_sql_treats_an_empty_query_as_read():
+    """Une requête fraîchement créée (vide) est neutre — "READ", pas de pastille "écrit"
+    avant même d'avoir été remplie."""
+    from ui.sql_editor import classify_sql
+
+    assert classify_sql("") == "READ"
+    assert classify_sql(None) == "READ"
+    assert classify_sql("   ") == "READ"
