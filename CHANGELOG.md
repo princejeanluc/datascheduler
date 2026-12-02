@@ -29,6 +29,14 @@ bas pour son introduction).
 
 ## [Non publié]
 
+## [0.63.0] - 2026-12-02
+
+### Ajouté
+- **Refonte, lot C-Requetes-SQL-1** — dans l'atelier Requêtes SQL : `Ctrl+S` enregistre la requête
+  active depuis l'éditeur (indice « Ctrl S » à côté du bouton « Enregistrer ») ; importer un
+  fichier `.sql` demande confirmation si l'éditeur n'est pas vide ; la barre d'état affiche la
+  position du curseur (« ligne N, col M ») et le nombre de lignes.
+
 ## [0.62.0] - 2026-11-17
 
 ### Ajouté
