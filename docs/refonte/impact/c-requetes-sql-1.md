@@ -22,9 +22,11 @@ faits) ou de C1 lui-même : hors périmètre, cf. fiche.
 ## Ce que le lot change
 
 - **C8** : `Ctrl+S`, le focus étant dans l'éditeur, appelle `_on_save_query` (même fonction que le
-  bouton) — `QShortcut` posé sur `self.editor.editor` (le `_CodeEditor` sous-jacent), même patron
-  que `pipelines_view.py` (`QShortcut(QKeySequence("Ctrl+N"), ...)`) et que `sql_editor.py` lui-même
-  (Ctrl F/Ctrl H posés sur le même widget). Un petit label muet « Ctrl S » apparaît à côté du
+  bouton) — `QShortcut` posé directement sur `self.editor.editor` (le `_CodeEditor` sous-jacent,
+  déjà documenté comme exposé pour cet usage : « .editor expose le QPlainTextEdit sous-jacent pour
+  un appelant qui a besoin d'un accès direct »), depuis `queries_view.py` — aucun changement dans
+  `sql_editor.py`, aucune nouvelle Signal/API publique. Même patron que `pipelines_view.py`
+  (`QShortcut(QKeySequence("Ctrl+N"), ...)`). Un petit label muet « Ctrl S » apparaît à côté du
   bouton « Enregistrer » — même patron visuel que `settings_view.py` (`ctrl_s_hint`), pas la
   variante deux-graisses-dans-le-bouton de la maquette (`QPushButton` ne supporte pas un texte à
   mise en forme mixte sans widget personnalisé ; écart mineur documenté, cohérent avec un autre
@@ -43,10 +45,8 @@ faits) ou de C1 lui-même : hors périmètre, cf. fiche.
 
 | Fichier | Nature du changement |
 |---|---|
-| `ui/main_window/queries_view.py` | `_build_workshop` : labels C11, label `Ctrl S`, confirmation C9 dans `_on_import_sql` |
-| `ui/sql_editor.py` | `SqlEditorWidget.__init__` : `QShortcut("Ctrl+S")` posé sur `self.editor` |
-| `tests/test_queries_view_workshop.py` | tests ajoutés (C9, C11) |
-| `tests/test_sql_editor_widget.py` | test ajouté (C8 : le raccourci appelle le callback) |
+| `ui/main_window/queries_view.py` | `_build_workshop` : labels C11, label `Ctrl S`, `QShortcut("Ctrl+S")` sur `self.editor.editor`, confirmation C9 dans `_on_import_sql` |
+| `tests/test_queries_view_workshop.py` | tests ajoutés (C8, C9, C11) |
 
 Aucune nouvelle fonction `database`/`core`.
 
@@ -66,8 +66,9 @@ Aucun changement de nom public existant.
 - Tests existants concernés : `tests/test_queries_view_workshop.py`, `tests/test_sql_editor_widget.py`,
   `tests/test_sql_query_dialog.py` (doivent rester verts sans modification — aucun des trois items
   ne change une structure, un nom de colonne ou un texte déjà figé par un test).
-- Tests ajoutés : import confirmé/annulé selon le contenu de l'éditeur (C9) ; ligne/colonne et
-  nombre de lignes mis à jour après frappe (C11) ; `Ctrl+S` déclenche l'enregistrement (C8).
+- Tests ajoutés (`tests/test_queries_view_workshop.py`) : import confirmé/annulé selon le contenu
+  de l'éditeur (C9) ; ligne/colonne et nombre de lignes mis à jour après frappe (C11) ; `Ctrl+S`
+  déclenche l'enregistrement (C8).
 
 ## Dépendances et build
 Aucune. `QShortcut`/`QKeySequence` déjà importés et utilisés ailleurs (`pipelines_view.py`,
