@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 · Le mode arrière-plan · Livre KULU bureau</title>
+<link rel="stylesheet" href="../livre.css">
+</head><body>
+<header class="hero grille">
+ <div class="wrap">
+  <div>
+   <a class="marque" href="../index.html"><img src="../logo/jln-degrade.svg" alt=""><span>Livre de KULU bureau<small>Partie III · Faire tourner · planche 11</small></span></a>
+   <h1>Tourner quand la fenêtre est <em>fermée</em></h1>
+   <p class="chapo">Par défaut, les pipelines tournent dans l'application. En mode arrière-plan, un second processus les planifie et les exécute, et l'application n'est plus qu'une télécommande.</p>
+  </div>
+  <figure class="trace"><img src="../traces/trace-arriere-plan.svg" alt="L&#x27;interface et le worker ne se parlent qu&#x27;à travers la base SQLite : l&#x27;une y dépose des commandes, l&#x27;autre les lit toutes les trois secondes ; une tâche planifiée Windows lance le worker"><figcaption>L'accent : la base, seul lien entre l'interface et le worker.</figcaption></figure>
+ </div>
+ <nav class="nav" aria-label="Navigation"><div class="wrap"><a href="../index.html">Sommaire</a><a href="#deux">Deux modes</a><a href="#worker">Le worker</a><a href="#commandes">Les commandes</a><a href="#basculer">Basculer</a><span class="sep"></span><a href="10-moteur.html">Précédente</a><a href="12-suivre-et-partager.html">Suivante</a></div></nav>
+</header>
+<section class="band p" id="deux"><div class="wrap pl">
+ <div><p class="lib">Deux modes</p><h2>Un seul planificateur à la fois</h2></div>
+ <div>
+  <div class="cmp">
+   <div><h3>Dans l'application</h3><p>Le mode par défaut. Le planificateur tourne dans l'application : fermer la fenêtre arrête les pipelines. Au démarrage, KULU nettoie les runs restés « en cours » après un arrêt brutal et propose les rattrapages.</p></div>
+   <div><h3>En arrière-plan</h3><p>Un processus détaché, le <b>worker</b>, planifie et exécute tout. Il continue quand l'application est fermée, tant que la session Windows est ouverte. L'application n'a plus de planificateur.</p></div>
+  </div>
+  <p style="margin-top:14px">Jamais les deux à la fois : deux planificateurs actifs lanceraient chaque pipeline deux fois. C'est pourquoi le changement de mode ne prend effet qu'au redémarrage.</p>
+ </div>
+</div></section>
+
+<section class="band" id="worker"><div class="wrap pl">
+ <div><p class="lib">Le worker</p><h2>Le même exécutable, sans fenêtre</h2></div>
+ <div>
+  <p>Le worker est <code>KULU.exe --worker</code> : le même programme, sans interface. Il est enregistré comme <b>tâche planifiée Windows</b> avec deux déclencheurs : l'ouverture de session, et une relance périodique qui le redémarre s'il s'est arrêté. Windows ignore la relance si un worker tourne déjà.</p>
+  <p>La tâche s'exécute avec les droits de l'utilisateur connecté : aucune élévation administrateur, aucun mot de passe stocké. C'est la raison pour laquelle un vrai service Windows a été écarté.</p>
+  <p>Le worker écrit son propre journal, <code>worker.log</code>, à côté de <code>app.log</code>. Il échantillonne en continu ses ressources, ce qui permet à l'écran Paramètres d'afficher son état.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="commandes"><div class="wrap pl">
+ <div><p class="lib">Les commandes</p><h2>Une file dans la base</h2></div>
+ <div>
+  <p>L'application et le worker ne se parlent pas directement. L'application dépose une commande dans une table de la base ; le worker la lit à son prochain passage, environ toutes les 3 secondes, et la marque traitée.</p>
+  <dl class="lex">
+   <dt>RUN_NOW</dt><dd>Lancer un pipeline maintenant.</dd>
+   <dt>RELOAD</dt><dd>Recharger la planification après une modification.</dd>
+   <dt>CANCEL</dt><dd>Interrompre un run en cours.</dd>
+   <dt>SHUTDOWN</dt><dd>S'arrêter, quand on repasse en mode « dans l'application ».</dd>
+  </dl>
+  <p style="margin-top:14px">Ce choix évite tout réseau local, donc toute question de pare-feu sur un poste d'entreprise, au prix de quelques secondes de latence pour ces commandes. L'exécution planifiée, elle, n'attend rien.</p>
+ </div>
+</div></section>
+
+<section class="band" id="basculer"><div class="wrap pl">
+ <div><p class="lib">Basculer</p><h2>Depuis Paramètres</h2></div>
+ <div>
+  <figure class="capture" style="margin-bottom:16px"><img src="../captures/parametres-arriere-plan.webp" alt="Paramètres, Ordonnanceur : le choix du mode d'exécution en arrière-plan" loading="lazy"><figcaption>Le mode d'exécution, dans Paramètres, section Ordonnanceur.</figcaption></figure>
+  <p>Paramètres, section Ordonnanceur, « Mode d'exécution ». Passer en arrière-plan enregistre la tâche planifiée ; revenir dans l'application envoie SHUTDOWN au worker et retire la tâche. Dans les deux cas, on redémarre KULU.</p>
+  <div class="encart"><b>Compatibilité</b>Un worker d'une ancienne version peut tourner pendant que l'interface, plus récente, a fait évoluer la base. C'est pour cela que les migrations de KULU ne font qu'ajouter des colonnes et des tables, jamais en retirer (planche 13).</div>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Un planificateur, jamais deux.</b>Le mode change au redémarrage.</li>
+  <li><b>Sans droits administrateur.</b>Une tâche planifiée avec le jeton de l'utilisateur.</li>
+  <li><b>Tout passe par la base.</b>Commandes déposées, lues toutes les 3 secondes.</li>
+ </ul>
+</div></section>
+<footer class="ft"><div class="wrap"><div class="ftc">
+ <div><img src="../logo/jln-creme.svg" alt=""></div>
+ <div><small>Projet</small>KULU bureau · le livre</div>
+ <div><small>Planche</small>11 · Le mode arrière-plan</div>
+ <div><small>Version décrite</small>0.64.0</div>
+ <div><small>Édition</small>Décembre 2026</div>
+</div></div></footer>
+</body></html>

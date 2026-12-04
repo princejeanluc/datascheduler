@@ -1,3 +1,6 @@
+> **Document historique** (cadrage de la version 0.1.0). Il ne décrit plus l'application
+> actuelle : voir [le livre de KULU](livre/index.html) et [ARCHITECTURE.md](ARCHITECTURE.md).
+
 Architecture fonctionnelle
 1. Gestion des connexions
 Profil Oracle

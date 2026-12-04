@@ -1,0 +1,60 @@
+<!--
+numero: 10
+titre: Le moteur d'exécution
+titre_html: Le moteur, étape par <em>étape</em>
+partie: III · Faire tourner
+resume: Ordre topologique, échec isolé, parallélisme, tentatives, délai, annulation, reprise.
+chapo: Le moteur range les étapes pour que chacune parte après celles dont elle dépend. Un échec n'arrête que ce qui en dépend ; le reste continue.
+figure: traces/trace-moteur.svg
+alt: Six étapes rangées par rang ; charger échoue, ses suites sont ignorées, la branche indépendante compresser puis déposer continue
+legende: L'accent : l'échec, isolé. La branche indépendante va jusqu'au bout.
+sections: ordre|L'ordre;echec|L'échec;tentatives|Tentatives et délai;annuler|Annuler;reprendre|Reprendre
+-->
+<section class="band p" id="ordre"><div class="wrap pl">
+ <div><p class="lib">L'ordre</p><h2>Un tri topologique</h2></div>
+ <div>
+  <p>Au lancement, le moteur charge les étapes, les liaisons et les variables de pipeline, crée le run et fige une photo du graphe. Il calcule ensuite un <b>ordre topologique</b> : une liste où chaque étape vient après toutes celles qui la précèdent. Un graphe qui boucle est refusé.</p>
+  <p>Par défaut, les étapes tournent une à la fois dans cet ordre. Si le pipeline autorise le parallélisme, les étapes dont les dépendances sont prêtes partent ensemble, jusqu'au plafond de branches. Chacune travaille alors sur sa propre copie du contexte ; seul le coordinateur du run reporte ensuite ce qu'elle a produit.</p>
+ </div>
+</div></section>
+
+<section class="band" id="echec"><div class="wrap pl">
+ <div><p class="lib">L'échec</p><h2>Isolé, pas contagieux</h2></div>
+ <div>
+  <p>Quand une étape échoue, le run sera en échec, mais le moteur continue. Les étapes qui dépendent d'elle sont ignorées (« dépendance en échec »), sauf celles branchées sur son port d'erreur ou réglées sur « toujours exécuter ». Les branches indépendantes vont au bout.</p>
+  <p>Le message d'erreur, l'étape fautive et le nom de l'étape sont mis à disposition des jetons <code>{error}</code> et <code>{failed_step}</code>, pour une alerte.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="tentatives"><div class="wrap pl">
+ <div><p class="lib">Tentatives et délai</p><h2>Réessayer, mais pas éternellement</h2></div>
+ <div>
+  <p>Une étape en échec est relancée autant de fois que réglé, après le délai choisi. Chaque tentative est horodatée et visible dans le chronogramme de l'exécution.</p>
+  <p>Le <b>délai maximal</b> d'une étape la marque en échec quand il est dépassé, et ce dépassement compte comme un échec ordinaire (il peut donc être retenté).</p>
+  <div class="encart"><b>Une limite connue</b>Les étapes tournent dans des fils d'exécution (threads) Python, qu'on ne peut pas tuer de l'extérieur. Si un appel réseau reste bloqué, le pipeline avance et marque l'étape en échec, mais l'appel peut continuer en arrière-plan jusqu'à ce qu'il se termine de lui-même.</div>
+ </div>
+</div></section>
+
+<section class="band" id="annuler"><div class="wrap pl">
+ <div><p class="lib">Annuler</p><h2>Une demande, pas un arrêt brutal</h2></div>
+ <div>
+  <p>Interrompre un run lève un signal que le moteur consulte entre deux étapes et pendant les attentes entre tentatives (au plus une seconde de retard). Les étapes qui savent l'écouter s'arrêtent plus tôt, en cours de travail. Une étape annulée n'est jamais retentée.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="reprendre"><div class="wrap pl">
+ <div><p class="lib">Reprendre</p><h2>Depuis l'échec, pas depuis le début</h2></div>
+ <div>
+  <figure class="capture" style="margin-bottom:16px"><img src="../captures/echec.webp" alt="La vue d'une exécution en échec dans l'Atelier : l'étape fautive en rouge, les étapes non exécutées en pointillé, le panneau d'échec avec ses tentatives et le bouton Reprendre depuis l'échec, et le chronogramme en bas" loading="lazy"><figcaption>Un run en échec, vu dans l'Atelier : tentatives, suite des événements, chronogramme.</figcaption></figure>
+  <p>Un run en échec garde l'état de ses étapes réussies et les fichiers qu'elles ont produits. « Reprendre depuis l'échec » lance un nouveau run qui saute ces étapes, réinjecte leurs fichiers et leurs branches choisies, et repart de l'étape fautive. Une empreinte de chaque étape et des liaisons est gardée avec l'échec : si le pipeline a été modifié entre-temps, ou si les fichiers temporaires ont disparu, la reprise est refusée et il faut relancer une exécution complète. Seul le dernier échec d'un pipeline se reprend : un nouveau run efface l'état de reprise du précédent.</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Chaque étape attend ses dépendances.</b>Pas plus, pas moins.</li>
+  <li><b>Un échec n'arrête que sa descendance.</b>Le reste va au bout.</li>
+  <li><b>Reprendre réutilise.</b>Les étapes réussies ne sont pas rejouées.</li>
+ </ul>
+</div></section>
