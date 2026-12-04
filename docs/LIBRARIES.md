@@ -150,6 +150,37 @@ toute la durée de vie de l'application (démarré dans `main.py`, arrêté à l
 `CronTrigger` traduit la fréquence choisie par l'utilisateur (DAILY/WEEKLY/MONTHLY/CUSTOM) en
 expression cron réelle (`build_cron_trigger`).
 
+## cryptography + keyring — protéger les mots de passe enregistrés
+
+**Le problème qu'elles résolvent** : un mot de passe de profil ne doit jamais être lisible dans
+la base SQLite. `cryptography` fournit Fernet (chiffrement symétrique authentifié) ; `keyring`
+range la clé maître dans le Gestionnaire d'identification Windows (protégé par DPAPI, lié à la
+session Windows de l'utilisateur).
+
+**Comment KULU les utilise** : [database/crypto.py](../database/crypto.py),
+`get_or_create_master_key()` crée la clé au premier lancement (service `DataScheduler`), puis
+chiffre et déchiffre les champs mot de passe. L'export `.dspipeline` chiffre séparément les
+secrets avec un mot de passe d'export (PBKDF2-SHA256), voir
+[database/export_import.py](../database/export_import.py).
+
+## sqlparse — formater une requête SQL
+
+**Le problème qu'elle résout** : remettre en forme une requête (indentation, mots-clés) sans
+dépendre d'un composant d'édition lié à un binding Qt particulier. Pur Python.
+
+**Comment KULU l'utilise** : [ui/sql_editor.py](../ui/sql_editor.py), dans l'atelier Requêtes SQL.
+
+## tzlocal — connaître le fuseau horaire de la machine
+
+**Comment KULU l'utilise** : valeur par défaut du réglage `AppSettings.timezone` à la première
+installation ([database/models.py](../database/models.py), `_default_timezone`). La base stocke
+les heures en UTC, sauf `Pipeline.next_run_at` stocké dans ce fuseau.
+
+## psutil — mesurer le CPU et la mémoire
+
+**Comment KULU l'utilise** : [core/scheduler.py](../core/scheduler.py) échantillonne le processus
+pour l'écran Ressources. Extension C : traitée par `collect_all()` dans [KULU.spec](../KULU.spec).
+
 ## PyInstaller — transformer le projet Python en `.exe`
 
 **Le problème qu'elle résout** : un utilisateur final n'a pas Python installé, ni les

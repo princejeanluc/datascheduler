@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 · Les 18 types d&#x27;étapes · Livre KULU bureau</title>
+<link rel="stylesheet" href="../livre.css">
+</head><body>
+<header class="hero grille">
+ <div class="wrap">
+  <div>
+   <a class="marque" href="../index.html"><img src="../logo/jln-degrade.svg" alt=""><span>Livre de KULU bureau<small>Partie II · Construire un pipeline · planche 05</small></span></a>
+   <h1>Dix-huit types d'<em>étapes</em></h1>
+   <p class="chapo">Chaque type fait une seule chose. On les combine librement dans un même pipeline ; la couleur d'un nœud dit sa famille.</p>
+  </div>
+  <figure class="capture"><img src="../captures/grammaire.webp" alt="Un nœud de chaque famille sur le canevas, avec leurs couleurs, et les trois passerelles en losange"><figcaption>Une étape par famille, et les passerelles.</figcaption></figure>
+ </div>
+ <nav class="nav" aria-label="Navigation"><div class="wrap"><a href="../index.html">Sommaire</a><a href="#catalogue">Le catalogue</a><a href="#connexions">Ce qu'elles demandent</a><a href="#anciens">Les anciens types</a><span class="sep"></span><a href="04-atelier.html">Précédente</a><a href="06-ce-qui-circule.html">Suivante</a></div></nav>
+</header>
+<section class="band" id="catalogue"><div class="wrap">
+ <p class="lib">Le catalogue</p><h2 style="margin-bottom:20px">Sept familles</h2>
+ <div style="overflow-x:auto"><table class="types">
+  <thead><tr><th>Étape</th><th>Ce qu'elle fait</th><th>Code</th></tr></thead>
+  <tbody>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#6BB4CF"></span>Extraction et chargement</td></tr>
+   <tr><td>Extraction base de données</td><td>Exécute un SELECT sur Oracle, MySQL, PostgreSQL ou SQL Server et écrit le résultat en CSV, en flux, par paquets. Séparateur, encodage, guillemets et taille des paquets se règlent.</td><td><code>DB_EXTRACT</code></td></tr>
+   <tr><td>Téléchargement FTP</td><td>Récupère un fichier distant en FTP, FTPS ou SFTP. Souvent la source d'un pipeline.</td><td><code>FTP_DOWNLOAD</code></td></tr>
+   <tr><td>Chargement base de données</td><td>Charge un CSV dans une table de la base cible.</td><td><code>DB_LOAD</code></td></tr>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#b5c96a"></span>Transfert et diffusion</td></tr>
+   <tr><td>Envoi FTP</td><td>Dépose un fichier sur un serveur FTP, FTPS ou SFTP, avec chemin et nom construits par jetons.</td><td><code>FTP_UPLOAD</code></td></tr>
+   <tr><td>Copie locale</td><td>Copie un fichier dans un dossier local ou réseau, avec jetons de date.</td><td><code>LOCAL_COPY</code></td></tr>
+   <tr><td>Compression (ZIP)</td><td>Compresse un fichier en archive ZIP.</td><td><code>COMPRESS</code></td></tr>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#d68fb8"></span>Exécution et scripts</td></tr>
+   <tr><td>Exécution base de données</td><td>Exécute une instruction SQL ou PL/SQL sans extraction : mise à jour, purge, procédure.</td><td><code>DB_EXECUTE</code></td></tr>
+   <tr><td>Script Python</td><td>Lance un script Python externe avec ses arguments. Un contrat facultatif en JSON lui passe les fichiers du pipeline et récupère ceux qu'il produit.</td><td><code>PYTHON_SCRIPT</code></td></tr>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#4fb3a0"></span>Big Data</td></tr>
+   <tr><td>Spark SQL</td><td>Exécute une requête Spark SQL sur un cluster Hadoop, via un nœud edge en SSH avec Kerberos. Peut rapatrier le résultat en fichier.</td><td><code>SPARK_SQL</code></td></tr>
+   <tr><td>Export Sqoop (→ Oracle)</td><td>Exporte une table Hive ou HCatalog vers Oracle avec Sqoop.</td><td><code>SQOOP_EXPORT</code></td></tr>
+   <tr><td>Import Sqoop (Oracle →)</td><td>Importe une table Oracle vers Hive ou HCatalog avec Sqoop.</td><td><code>SQOOP_IMPORT</code></td></tr>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#c9a37a"></span>Notification</td></tr>
+   <tr><td>Notification e-mail</td><td>Envoie un e-mail par un profil SMTP, avec pièce jointe facultative. La taille de la pièce jointe est contrôlée.</td><td><code>EMAIL_NOTIFY</code></td></tr>
+   <tr><td>Appel HTTP</td><td>Appelle une API REST ou un webhook. Peut enregistrer la réponse dans un fichier.</td><td><code>HTTP_REQUEST</code></td></tr>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#b8b2a8"></span>Variables</td></tr>
+   <tr><td>Extraction de variables</td><td>Lit une source d'une ligne (un CSV par exemple) et range ses colonnes dans des variables.</td><td><code>EXTRACT_VARIABLES</code></td></tr>
+   <tr><td>Définir une variable</td><td>Calcule une ou plusieurs variables avec le langage d'expressions, sans fichier en amont.</td><td><code>SET_VARIABLE</code></td></tr>
+   <tr class="famille"><td colspan="3"><span class="fam" style="background:#a58cf0"></span>Passerelles</td></tr>
+   <tr><td>Condition (aiguillage)</td><td>Évalue une expression et n'ouvre qu'une de ses deux sorties : vrai ou faux.</td><td><code>CONDITION</code></td></tr>
+   <tr><td>Passerelle parallèle</td><td>Marque un point où le flux se divise en plusieurs branches.</td><td><code>GATEWAY_PARALLEL</code></td></tr>
+   <tr><td>Passerelle de jonction</td><td>Rejoint des branches, en mode ET (toutes) ou OU (au moins une).</td><td><code>GATEWAY_JOIN</code></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note" style="margin-top:12px">Les passerelles sont détaillées planche 07, les variables planche 06.</p>
+</div></section>
+
+<section class="band p" id="connexions"><div class="wrap pl">
+ <div><p class="lib">Ce qu'elles demandent</p><h2>Profils et fichiers</h2></div>
+ <div>
+  <p>Les étapes qui parlent à un système s'appuient sur un <b>profil de connexion</b> créé une fois dans Connexions : base de données pour <code>DB_*</code>, FTP pour <code>FTP_*</code>, SMTP pour l'e-mail, et le trio SSH, Kerberos, élévation pour le Big Data (planche 08). Sqoop utilise aussi un profil Oracle.</p>
+  <p>Certaines étapes produisent un fichier (extraction, téléchargement, compression, Spark avec rapatriement), d'autres en consomment un (chargement, envoi, copie, compression, pièce jointe). Le fichier passe par la liaison ; on peut aussi donner un <b>chemin source explicite</b>, et l'étape devient autonome.</p>
+ </div>
+</div></section>
+
+<section class="band" id="anciens"><div class="wrap pl">
+ <div><p class="lib">Les anciens types</p><h2>Oracle seul, c'était avant</h2></div>
+ <div>
+  <p>Les types <code>ORACLE_EXTRACT</code>, <code>ORACLE_EXECUTE</code> et <code>ORACLE_LOAD</code> ont précédé les étapes génériques. Au démarrage, KULU convertit automatiquement les étapes qui les utilisent encore vers leur équivalent <code>DB_*</code>. Ils restent connus de la base pour ne jamais faire échouer la lecture d'une ancienne installation, mais n'apparaissent plus nulle part dans l'interface.</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Une étape, une action.</b>On les compose, on ne les surcharge pas.</li>
+  <li><b>Quatre moteurs SQL.</b>Oracle, MySQL, PostgreSQL, SQL Server, sans client à installer.</li>
+  <li><b>La couleur est la famille.</b>Sept familles, dont les passerelles en violet.</li>
+ </ul>
+</div></section>
+<footer class="ft"><div class="wrap"><div class="ftc">
+ <div><img src="../logo/jln-creme.svg" alt=""></div>
+ <div><small>Projet</small>KULU bureau · le livre</div>
+ <div><small>Planche</small>05 · Les 18 types d'étapes</div>
+ <div><small>Version décrite</small>0.64.0</div>
+ <div><small>Édition</small>Décembre 2026</div>
+</div></div></footer>
+</body></html>

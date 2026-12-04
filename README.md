@@ -8,7 +8,12 @@ Application de bureau Windows permettant d'automatiser des pipelines de données
 exécution SQL multi-SGBD (Oracle, MySQL, PostgreSQL, SQL Server), transferts FTP/FTPS/SFTP,
 notifications email, appels HTTP, scripts Python — enchaînés en séquence ou en graphe, selon vos besoins.  
 Développée avec Python 3 + PySide6, elle offre une interface graphique sombre aux couleurs d'Orange SA.
+Version décrite ici : **0.64.0** (voir `version.py` et [CHANGELOG.md](CHANGELOG.md)).
 
+> **Nouveau : [le livre de KULU](docs/livre/index.html)** explique, en 13 planches illustrées,
+> comment l'application fonctionne (pipelines, Atelier, passerelles, moteur, mode arrière-plan,
+> secrets, architecture du code). C'est le point d'entrée recommandé ; il décrit la version 0.64.0.
+>
 > Pour un tour d'horizon technique complet (couches, modèle de données, comment ajouter un type
 > d'étape...), voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) et le reste de `docs/`. Pour un
 > guide utilisateur (premier pipeline, glossaire des étapes, dépannage...), voir la section
@@ -19,7 +24,7 @@ Développée avec Python 3 + PySide6, elle offre une interface graphique sombre 
 ## Fonctionnement en un coup d'œil
 
 Un **pipeline** est une suite d'**étapes** (steps), chacune pouvant consommer le fichier produit
-par une étape précédente. Un éditeur unique, un canevas graphique (glisser-déposer les nœuds,
+par une étape précédente. Un éditeur unique, l'**Atelier**, un canevas graphique (glisser-déposer les nœuds,
 tirer des arêtes) : un pipeline simple s'obtient en chaînant les étapes bout à bout, un pipeline
 plus complexe ajoute du branchement conditionnel ou du fan-out/fan-in parallèle.
 
@@ -33,7 +38,7 @@ plus complexe ajoute du branchement conditionnel ou du fan-out/fan-in parallèle
 
 Planification cron (APScheduler) ou déclenchement manuel, dans les deux cas.
 
-17 types d'étapes disponibles aujourd'hui, combinables librement dans un même pipeline (dont 3
+18 types d'étapes disponibles aujourd'hui, combinables librement dans un même pipeline (dont 3
 routeurs de flux réservés à l'éditeur graphique) :
 
 | Étape | Rôle |
@@ -52,6 +57,7 @@ routeurs de flux réservés à l'éditeur graphique) :
 | `EMAIL_NOTIFY` | Envoie un email, pièce jointe optionnelle |
 | `HTTP_REQUEST` | Appelle une API REST / un webhook |
 | `EXTRACT_VARIABLES` | Extrait des colonnes d'une source à une ligne vers des variables (`var:nom`) |
+| `SET_VARIABLE` | Calcule une ou plusieurs variables avec le langage d'expressions, sans fichier en amont |
 | `CONDITION` | Routeur conditionnel à deux sorties (`true`/`false`) — éditeur graphique uniquement |
 | `GATEWAY_PARALLEL` | Embranchement parallèle explicite (fan-out) — éditeur graphique uniquement |
 | `GATEWAY_JOIN` | Jonction ET/OU de branches convergentes (fan-in) — éditeur graphique uniquement |
@@ -136,11 +142,14 @@ DataScheduler/
 │   ├── execution_mode.py         # Bascule IN_APP / BACKGROUND (worker détaché)
 │   ├── task_scheduler.py         # Enregistrement du worker en arrière-plan (tâche planifiée Windows)
 │   ├── missed_runs.py            # Détection des pipelines manqués pendant que l'app était fermée
+│   ├── expr_lang.py              # Langage d'expressions sans eval() (conditions, {expr:...}, SET_VARIABLE)
+│   ├── date_tokens.py            # Résolution des jetons de date
+│   ├── hadoop_edge.py / spark.py / sqoop.py  # Big Data via nœud edge SSH + Kerberos
 │   └── steps/
 │       ├── base.py               # BaseStep, StepContext (artefacts nommés), StepResult
 │       ├── condition.py          # ConditionStep — routeur à ports nommés (éditeur graphique)
 │       ├── __init__.py           # Registre des types d'étape (_REGISTRY, get_step())
-│       └── <nom>.py              # Une classe par type d'étape (17 aujourd'hui)
+│       └── <nom>.py              # Une classe par type d'étape (18 aujourd'hui)
 │
 ├── database/
 │   ├── models.py                # Modèles SQLAlchemy (profils, SqlQuery, Pipeline, PipelineStep,
@@ -171,6 +180,20 @@ DataScheduler/
 
 ## Fonctionnalités avancées
 
+- **Atelier** — l'éditeur graphique d'un pipeline : palette d'étapes par famille, liaisons,
+  duplication de nœuds, déploiement d'un nœud pour voir sa configuration, validation à blanc.
+- **Variables de pipeline** — des valeurs nommées et ordonnées, définies au niveau du pipeline,
+  lisibles partout via `{var:nom}` et calculables avec `{expr:...}` ou l'étape `SET_VARIABLE`.
+- **Modèles d'étape** — une étape configurée peut être enregistrée comme modèle et réutilisée.
+- **Port d'erreur** — chaque étape a une sortie « erreur » : une liaison qui en part n'est suivie
+  que si l'étape échoue (alerte, nettoyage, repli dessinés dans le graphe).
+- **Reprise depuis l'échec** — un run échoué peut être relancé à partir de l'étape fautive ; les
+  étapes déjà réussies sont sautées si leur configuration et leurs fichiers n'ont pas changé.
+  Chaque run garde un instantané du graphe et le statut de chaque étape (`pipeline_run_steps`).
+- **Écran Aujourd'hui** — la page d'accueil : échecs et exécutions manquées à traiter, dernières
+  exécutions, dépendances entre pipelines.
+- **Atelier Requêtes SQL** — bibliothèque de requêtes nommées, classées lecture/écriture, avec
+  éditeur, formatage et jetons disponibles.
 - **Exécution résiliente** — le pipeline s'exécute en ordre topologique ; l'échec d'une étape ne
   bloque que ses dépendants, les branches indépendantes continuent (au lieu d'un seul échec qui
   stoppe tout le pipeline).
@@ -241,6 +264,8 @@ tokens, résolus à l'exécution :
 | `{rows_count}` | Nombre de lignes traitées jusqu'ici |
 | `{error}` / `{failed_step}` | Détail d'un échec — utile dans une notification "toujours exécuter" |
 | `{artifact:nom}` | Référence explicite à une sortie publiée sous un nom personnalisé |
+| `{var:nom}` | Valeur d'une variable (variable de pipeline, `EXTRACT_VARIABLES`, `SET_VARIABLE`) |
+| `{expr:...}` | Résultat d'une expression, ex. `{expr:date_add(today(), -1)}` (voir `core/expr_lang.py`) |
 | `{ds_context_in}` / `{ds_context_out}` | (PYTHON_SCRIPT uniquement) chemins JSON pour lire/publier des artefacts depuis le script |
 
 Exemple : `chemin = /export/{yyyy}/{MM}/`  ·  `fichier = employes_{yyyyMMdd}.csv`
@@ -268,6 +293,9 @@ pyinstaller KULU.spec
 | `psycopg2-binary` | Pilote PostgreSQL |
 | `pyodbc` / `pymssql` | Pilote SQL Server (ODBC si présent, sinon repli TDS pur Python) |
 | `pandas` | Export/chargement CSV chunked (`DB_EXTRACT`/`DB_LOAD`) |
+| `sqlparse` | Formatage des requêtes dans l'atelier Requêtes SQL |
+| `tzlocal` | Fuseau horaire de la machine, valeur par défaut du réglage de fuseau |
+| `psutil` | Mesure CPU/mémoire pour l'écran Ressources |
 | `apscheduler` | Planificateur de tâches cron |
 | `paramiko` | SFTP sécurisé |
 | `requests` | Appels HTTP (étape `HTTP_REQUEST`) |

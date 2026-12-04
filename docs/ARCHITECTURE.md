@@ -1,5 +1,9 @@
 # Architecture de KULU
 
+> **À jour pour la version 0.64.0.** Pour une lecture illustrée des mêmes notions, voir
+> [le livre de KULU](livre/index.html), en particulier la planche 13 « L'architecture du code ».
+
+
 > Public visé : vous, dans 6 mois, quand vous aurez oublié pourquoi c'est fait comme ça.
 > Ce document explique **comment le projet est construit**, pas ce qu'il fait pour l'utilisateur
 > (pour ça, voir `docs/Description.md` et `docs/architecture_prod.md`, qui décrivent le besoin
@@ -89,11 +93,13 @@ moteur d'orchestration générique. Trois pièces :
 **1. `BaseStep` et `StepContext`** ([core/steps/base.py](../core/steps/base.py))
 Chaque étape est une classe qui hérite de `BaseStep` et implémente une seule méthode :
 ```python
-def run(self, ctx: StepContext, on_progress=None) -> StepResult: ...
+def run(self, ctx: StepContext, cancel_event=None, on_progress=None) -> StepResult: ...
 ```
 `StepContext` est l'état partagé qui voyage d'étape en étape : le fichier produit par l'étape
 précédente (`ctx.output_file`), le nombre de lignes, un dictionnaire libre `ctx.extra` pour tout
-ce qui ne rentre pas ailleurs, et un log (`ctx.log(...)`). Une étape lit ce que la précédente y a
+ce qui ne rentre pas ailleurs, et un log (`ctx.log(...)`). `cancel_event` est un
+`threading.Event` que l'étape consulte régulièrement pour s'arrêter proprement quand
+l'utilisateur annule (l'annulation est coopérative : un thread Python ne peut pas être tué). Une étape lit ce que la précédente y a
 mis, et y écrit ce que la suivante pourra lire — c'est le seul canal de communication entre
 étapes, il n'y en a pas d'autre.
 
@@ -111,11 +117,23 @@ Un dictionnaire qui associe un nom de type d'étape (string, stocké tel quel en
 qui sait l'exécuter. Ajouter un type d'étape = ajouter une entrée ici (voir `docs/COOKBOOK.md`).
 
 **3. L'exécuteur** ([core/pipeline.py](../core/pipeline.py), fonction `run_pipeline`)
-Charge les `PipelineStep` d'un pipeline dans l'ordre, et pour chacune : résout son type via le
-registre, l'exécute avec le `StepContext` courant, s'arrête au premier échec. C'est une boucle
-`for` toute simple — pas de branchement conditionnel, pas de parallélisme. Si un jour vous voulez
-du "si telle condition alors sauter telle étape", c'est ici qu'il faudra toucher, et ça changera
-la nature de l'exécuteur (voir la section correspondante dans `docs/CONCEPTS.md`).
+Charge les étapes (`PipelineStep`) et les liaisons (`PipelineEdge`) d'un pipeline, puis parcourt
+le graphe en **ordre topologique** (`_execute_graph`). Pour chaque étape :
+
+- elle part si elle n'a pas de liaison entrante, ou si **au moins une** liaison entrante est
+  disponible (OU implicite) ; sinon elle est ignorée (« branche non sélectionnée » ou
+  « dépendance en échec ») ;
+- une `CONDITION` n'ouvre qu'une de ses sorties (`true`/`false`) ; une `GATEWAY_JOIN` en mode ET
+  exige toutes ses entrées et échoue elle-même sinon ;
+- une liaison partant du port `error` n'est suivie que si l'étape a échoué ;
+- une étape « toujours exécuter » (`run_always`) part dans tous les cas.
+
+Un échec n'arrête que ses dépendants : les branches indépendantes continuent. Si le pipeline
+l'autorise, les branches indépendantes tournent en parallèle (`StepContext.fork`, plafond
+`max_parallel_branches`, 4 par défaut, 1 à 16). Chaque étape a ses tentatives et son délai
+maximal ; chaque run garde un instantané du graphe et le statut de chaque étape
+(`pipeline_run_steps`), ce qui permet la reprise depuis l'échec. Détails illustrés : planches 07
+et 10 du livre.
 
 ## Cycle de vie d'une exécution
 
@@ -226,7 +244,7 @@ core/
   steps/
     base.py                BaseStep, StepContext, StepResult
     __init__.py             Le registre _REGISTRY + get_step()
-    <nom>.py                Une classe par type d'étape (17 aujourd'hui)
+    <nom>.py                Une classe par type d'étape (18 aujourd'hui)
 ui/
   main_window/             Fenêtre principale, navigation (8 entrées), 7 vues (Dashboard,
                             Pipelines, Connexions, Requêtes SQL, Historique, Ressources,
