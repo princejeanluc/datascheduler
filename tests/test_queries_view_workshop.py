@@ -10,7 +10,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
 from database import db_manager as db
 
@@ -236,17 +236,60 @@ def test_format_button_reformats_editor_content(qapp, test_db):
 
 
 def test_import_sql_loads_file_content_into_editor(qapp, test_db, monkeypatch, tmp_path):
+    """L'éditeur n'est pas vide (requête "SELECT 1" chargée) : C9 (lot C-Requetes-SQL-1) demande
+    confirmation avant de remplacer son contenu — ici acceptée."""
     from ui.main_window.queries_view import QueriesView
-    from PySide6.QtWidgets import QFileDialog
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
 
     sql_file = tmp_path / "imported.sql"
     sql_file.write_text("SELECT imported_column FROM imported_table", encoding="utf-8")
     monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **kw: (str(sql_file), ""))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **kw: QMessageBox.Yes)
 
     q = db.create_sql_query(name="Q", sql_text="SELECT 1")
     view = QueriesView()
     view._select_query(q.id)
     view._on_import_sql()
+    assert view.editor.text() == "SELECT imported_column FROM imported_table"
+
+
+def test_import_sql_confirmation_declined_keeps_the_editor_content(qapp, test_db, monkeypatch, tmp_path):
+    """C9 : répondre Non à la confirmation n'importe rien, le contenu actuel reste."""
+    from ui.main_window.queries_view import QueriesView
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+    sql_file = tmp_path / "imported.sql"
+    sql_file.write_text("SELECT imported_column FROM imported_table", encoding="utf-8")
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **kw: (str(sql_file), ""))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **kw: QMessageBox.No)
+
+    q = db.create_sql_query(name="Q", sql_text="SELECT 1")
+    view = QueriesView()
+    view._select_query(q.id)
+    view._on_import_sql()
+    assert view.editor.text() == "SELECT 1"
+
+
+def test_import_sql_skips_confirmation_when_editor_is_empty(qapp, test_db, monkeypatch, tmp_path):
+    """C9 : aucune confirmation n'est demandée si l'éditeur est vide (ex. requête fraîchement
+    créée) — QMessageBox.question ne doit pas être appelé."""
+    from ui.main_window.queries_view import QueriesView
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+    sql_file = tmp_path / "imported.sql"
+    sql_file.write_text("SELECT imported_column FROM imported_table", encoding="utf-8")
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **kw: (str(sql_file), ""))
+    called = {"question": False}
+    monkeypatch.setattr(
+        QMessageBox, "question",
+        lambda *a, **kw: called.__setitem__("question", True) or QMessageBox.Yes,
+    )
+
+    q = db.create_sql_query(name="Q", sql_text="")
+    view = QueriesView()
+    view._select_query(q.id)
+    view._on_import_sql()
+    assert not called["question"]
     assert view.editor.text() == "SELECT imported_column FROM imported_table"
 
 
@@ -370,3 +413,97 @@ def test_icon_only_action_buttons_have_tooltips(qapp, test_db):
     view = QueriesView()
     for btn in (view.btn_format, view.btn_dup, view.btn_import, view.btn_export):
         assert btn.toolTip().strip(), f"{btn.objectName()} : infobulle manquante"
+
+
+def test_ctrl_s_shortcut_saves_the_active_query(qapp, test_db, monkeypatch):
+    """C8 (lot C-Requetes-SQL-1) : Ctrl+S, le focus étant dans l'éditeur, appelle la même
+    fonction que le bouton "Enregistrer"."""
+    from PySide6.QtGui import QKeySequence, QShortcut
+    from ui.main_window.queries_view import QueriesView
+
+    q = db.create_sql_query(name="Q", sql_text="SELECT 1")
+    view = QueriesView()
+    view._select_query(q.id)
+
+    called = {"saved": False}
+    monkeypatch.setattr(view, "_on_save_query", lambda: called.__setitem__("saved", True))
+    # Reconnecter manuellement : le QShortcut posé à la construction tient une référence à
+    # l'ancienne méthode liée, pas au monkeypatch — même limite que tester un signal connecté
+    # une fois en __init__ plutôt qu'un appel direct. L'éditeur porte aussi les raccourcis
+    # Ctrl+F/Ctrl+H/Échap (sql_editor.py) : on cible celui dont la séquence est bien Ctrl+S.
+    save_shortcut = next(
+        s for s in view.editor.editor.findChildren(QShortcut)
+        if s.key() == QKeySequence("Ctrl+S")
+    )
+    save_shortcut.activated.emit()
+    assert called["saved"]
+
+
+def test_editor_status_bar_shows_cursor_position_and_line_count(qapp, test_db):
+    """C11 : "ligne N, col M" et "N lignes", mis à jour après une frappe."""
+    from ui.main_window.queries_view import QueriesView
+
+    q = db.create_sql_query(name="Q", sql_text="SELECT 1")
+    view = QueriesView()
+    view._select_query(q.id)
+
+    # setPlainText (chargement de la requête) remet le curseur en tête de texte.
+    assert view.lbl_position.text() == "ligne 1, col 1"
+    assert view.lbl_line_count.text() == "1 ligne"
+
+    view.editor.editor.insertPlainText("\nFROM t")
+    assert view.lbl_position.text() == "ligne 2, col 7"
+    assert view.lbl_line_count.text() == "2 lignes"
+
+
+def test_query_card_shows_the_ecrit_badge_only_for_a_write_query(qapp, test_db):
+    """C10 (lot C-Requetes-SQL-2) : la pastille "écrit" n'apparaît que sur une requête classée
+    WRITE par classify_sql, jamais sur une requête de lecture."""
+    from ui.main_window.queries_view import QueriesView
+
+    db.create_sql_query(name="hist-card-read", sql_text="SELECT 1")
+    db.create_sql_query(name="hist-card-write", sql_text="DELETE FROM t")
+
+    view = QueriesView()
+    cards = {
+        view.list_widget.itemWidget(view.list_widget.item(i)).query_id:
+            view.list_widget.itemWidget(view.list_widget.item(i))
+        for i in range(view.list_widget.count())
+    }
+    read_card = next(c for c in cards.values() if c.classification == "READ")
+    write_card = next(c for c in cards.values() if c.classification == "WRITE")
+    assert not any(lbl.text() == "écrit" for lbl in read_card.findChildren(QLabel))
+    assert any(lbl.text() == "écrit" for lbl in write_card.findChildren(QLabel))
+
+
+def test_usage_filter_isolates_read_write_and_unused_queries(qapp, test_db):
+    """C10 : les pastilles Lecture/Écriture/Inutilisées filtrent la bibliothèque, combinées à la
+    recherche déjà existante."""
+    from ui.main_window.queries_view import QueriesView
+
+    q_read = db.create_sql_query(name="filter-read", sql_text="SELECT 1")
+    q_write = db.create_sql_query(name="filter-write", sql_text="DELETE FROM t")
+    q_unused = db.create_sql_query(name="filter-unused", sql_text="SELECT 2")
+
+    view = QueriesView()
+
+    def visible_ids():
+        ids = []
+        for i in range(view.list_widget.count()):
+            item = view.list_widget.item(i)
+            if not item.isHidden():
+                ids.append(view.list_widget.itemWidget(item).query_id)
+        return set(ids)
+
+    view._set_usage_filter("READ")
+    assert visible_ids() == {q_read.id, q_unused.id}
+
+    view._set_usage_filter("WRITE")
+    assert visible_ids() == {q_write.id}
+
+    view._set_usage_filter("UNUSED")
+    assert visible_ids() == {q_read.id, q_write.id, q_unused.id}  # aucune n'est utilisée par un pipeline
+
+    view._set_usage_filter("ALL")
+    view.inp_search.setText("filter-write")
+    assert visible_ids() == {q_write.id}

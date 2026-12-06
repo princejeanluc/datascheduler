@@ -35,6 +35,23 @@ except ImportError:
         return None
 
 
+# C10 (lot C-Requetes-SQL-2) : même analyse que la règle 1 de C1 (aperçu des résultats) —
+# refusée là-bas, reclassée ici en "WRITE" plutôt que rejetée, puisqu'il n'y a rien à exécuter.
+# Une chaîne vide (requête fraîchement créée) est classée "READ" : neutre, elle n'écrit toujours
+# rien, et ne mérite pas la pastille "écrit" avant même d'avoir été remplie.
+def classify_sql(sql_text: str) -> str:
+    """"READ" si le texte est une seule instruction SELECT (CTE WITH … SELECT compris, déjà
+    classée SELECT par sqlparse) ; "WRITE" pour tout le reste (plusieurs instructions, INSERT/
+    UPDATE/DELETE/CREATE/…, ou un texte que sqlparse ne reconnaît pas)."""
+    text = (sql_text or "").strip()
+    if not text:
+        return "READ"
+    statements = [s for s in sqlparse.parse(text) if s.tokens]
+    if len(statements) == 1 and statements[0].get_type() == "SELECT":
+        return "READ"
+    return "WRITE"
+
+
 # ──────────────────────────────────────────────
 #  COLORATION SYNTAXIQUE SQL (simple, non-eval — un blob éditable à la main, jamais interprété)
 # ──────────────────────────────────────────────

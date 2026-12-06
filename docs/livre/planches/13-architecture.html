@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13 · L&#x27;architecture du code · Livre KULU bureau</title>
+<link rel="stylesheet" href="../livre.css">
+</head><body>
+<header class="hero grille">
+ <div class="wrap">
+  <div>
+   <a class="marque" href="../index.html"><img src="../logo/jln-degrade.svg" alt=""><span>Livre de KULU bureau<small>Partie IV · Sous le capot · planche 13</small></span></a>
+   <h1>Le code, <em>couche</em> par couche</h1>
+   <p class="chapo">Pour qui veut lire ou modifier KULU. Quatre dossiers, une règle de dépendance, et un registre qui permet d'ajouter une étape sans toucher au moteur.</p>
+  </div>
+  <figure class="trace"><img src="../traces/trace-couches.svg" alt="Quatre couches empilées, ui, core, core/steps, database ; les dépendances descendent, jamais ne remontent"><figcaption>L'accent : la flèche interdite. Une couche n'importe jamais celle du dessus.</figcaption></figure>
+ </div>
+ <nav class="nav" aria-label="Navigation"><div class="wrap"><a href="../index.html">Sommaire</a><a href="#couches">Les couches</a><a href="#registre">Le registre</a><a href="#donnees">Les données</a><a href="#ajouter">Ajouter une étape</a><a href="#aller">Aller plus loin</a><span class="sep"></span><a href="12-suivre-et-partager.html">Précédente</a></div></nav>
+</header>
+<section class="band p" id="couches"><div class="wrap pl">
+ <div><p class="lib">Les couches</p><h2>Une règle à ne pas casser</h2></div>
+ <div>
+  <dl class="lex">
+   <dt><code>ui/</code></dt><dd>PySide6 : fenêtre et navigation (<code>main_window/</code>), éditeur graphique (<code>graph_editor/</code>), dialogues de configuration des étapes (<code>step_editor/</code>), dialogues (<code>dialogs/</code>), composants partagés (<code>components/</code>), aide intégrée (<code>help/</code>), couleurs (<code>styles.py</code>).</dd>
+   <dt><code>core/</code></dt><dd>Le moteur (<code>pipeline.py</code>), le planificateur (<code>scheduler.py</code>), le mode d'exécution et le worker (<code>execution_mode.py</code>, <code>task_scheduler.py</code>), le rattrapage (<code>missed_runs.py</code>), le langage d'expressions (<code>expr_lang.py</code>), et les connecteurs : SQL, Oracle, FTP, e-mail, Spark, Sqoop, nœud edge.</dd>
+   <dt><code>core/steps/</code></dt><dd>Une classe par type d'étape, et le registre.</dd>
+   <dt><code>database/</code></dt><dd>Les modèles SQLAlchemy, l'initialisation et les migrations, l'accès aux données (<code>db_manager.py</code>), le chiffrement (<code>crypto.py</code>), l'export et l'import.</dd>
+  </dl>
+  <p style="margin-top:14px"><code>ui/</code> importe <code>core/</code> et <code>database/</code> ; <code>core/</code> importe <code>database/</code> ; jamais l'inverse. Grâce à cette règle, tout le moteur tourne sans fenêtre : c'est ce qui permet le worker en arrière-plan et les tests sans interface.</p>
+  <p>Le point d'entrée <code>main.py</code> configure les journaux, initialise la base, puis, selon le mode, démarre le planificateur et l'interface, ou le worker seul (<code>--worker</code>).</p>
+ </div>
+</div></section>
+
+<section class="band" id="registre"><div class="wrap pl">
+ <div><p class="lib">Le registre</p><h2>Le moteur ne connaît aucun type</h2></div>
+ <div>
+  <p>Chaque étape hérite de <code>BaseStep</code> et implémente une méthode :</p>
+  <pre class="code">def run(self, ctx: StepContext, cancel_event=None, on_progress=None) -&gt; StepResult</pre>
+  <p>Elle déclare aussi ce qu'elle attend et produit (<code>REQUIRES</code>, <code>PRODUCES</code>), et, pour les passerelles, ses sorties (<code>OUTPUT_PORTS</code>). <code>core/steps/__init__.py</code> associe chaque nom de type à sa classe dans <code>_REGISTRY</code>, et le moteur appelle seulement <code>get_step(type, config).run(ctx)</code>. Ajouter un type n'oblige jamais à modifier le moteur.</p>
+  <p>Une étape ne lève pas d'exception vers le moteur : elle renvoie un <code>StepResult</code> avec <code>success</code>, <code>error</code> et, pour une condition, la sortie choisie.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="donnees"><div class="wrap pl">
+ <div><p class="lib">Les données</p><h2>Un fichier SQLite, des migrations qui ne font qu'ajouter</h2></div>
+ <div>
+  <dl class="lex">
+   <dt>Profils</dt><dd><code>oracle_profiles</code>, <code>database_profiles</code>, <code>ftp_profiles</code>, <code>smtp_profiles</code>, <code>ssh_profiles</code>, <code>kerberos_profiles</code>, <code>elevation_profiles</code>, et <code>sql_queries</code>.</dd>
+   <dt>Pipelines</dt><dd><code>pipelines</code>, <code>pipeline_steps</code> (type, configuration JSON, réglages, position), <code>pipeline_edges</code> (d'une clé d'étape et d'un port à l'autre), <code>pipeline_zones</code>, <code>pipeline_variables</code>, <code>step_templates</code>.</dd>
+   <dt>Exécutions</dt><dd><code>pipeline_runs</code> (statut, origine, journal, photo du graphe, état de reprise) et <code>pipeline_run_steps</code> (une ligne par étape et par run).</dd>
+   <dt>Fonctionnement</dt><dd><code>app_settings</code>, <code>notification_settings</code>, <code>resource_samples</code>, <code>worker_commands</code>, <code>audit_events</code>.</dd>
+  </dl>
+  <p style="margin-top:14px">Les migrations sont écrites à la main dans <code>db_manager.py::_migrate</code> et ne font qu'ajouter : une colonne avec une valeur par défaut, une table. Une base ancienne s'ouvre toujours, et un ancien worker tolère une base migrée. Les heures sont en UTC, sauf la prochaine exécution d'un pipeline, rangée dans le fuseau réglé.</p>
+  <p>Les références aux profils vivent dans la configuration JSON des étapes : ce ne sont pas de vraies clés étrangères, d'où les recherches explicites avant suppression (planche 08).</p>
+ </div>
+</div></section>
+
+<section class="band" id="ajouter"><div class="wrap pl">
+ <div><p class="lib">Ajouter une étape</p><h2>Six endroits</h2></div>
+ <div>
+  <ol class="etapes">
+   <li><span><b><code>database/models.py</code></b> : la valeur dans l'énumération <code>StepType</code>.</span></li>
+   <li><span><b><code>core/steps/mon_etape.py</code></b> : la classe, son <code>run()</code>, ses <code>REQUIRES</code> et <code>PRODUCES</code>.</span></li>
+   <li><span><b><code>core/steps/__init__.py</code></b> : l'entrée dans <code>_REGISTRY</code>.</span></li>
+   <li><span><b><code>ui/step_editor/</code></b> : le dialogue de configuration, et la ligne dans <code>STEP_META</code> (libellé, famille, icône) de <code>common.py</code>.</span></li>
+   <li><span><b><code>database/export_import.py</code></b> : les références à des profils ou requêtes, dans <code>_STEP_REFERENCES</code>, pour l'export et la validation à blanc.</span></li>
+   <li><span><b><code>tests/</code></b> : un test du comportement, sans interface.</span></li>
+  </ol>
+  <p class="note">La recette détaillée est dans <code>docs/COOKBOOK.md</code>.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="aller"><div class="wrap pl">
+ <div><p class="lib">Aller plus loin</p><h2>Les autres documents</h2></div>
+ <dl class="lex">
+  <dt><code>docs/ARCHITECTURE.md</code></dt><dd>Le pourquoi des choix techniques, plus en détail.</dd>
+  <dt><code>docs/CONCEPTS.md</code></dt><dd>Les idées de programmation derrière le code : registre, ORM, signaux Qt, threads.</dd>
+  <dt><code>docs/COOKBOOK.md</code></dt><dd>Les recettes : étape, profil, migration, test, exécutable, et les pièges déjà rencontrés.</dd>
+  <dt><code>docs/LIBRARIES.md</code></dt><dd>Chaque dépendance et son usage réel.</dd>
+  <dt><code>docs/refonte/</code></dt><dd>Les règles, fiches d'écran et maquettes de la refonte de l'interface.</dd>
+  <dt><code>CHANGELOG.md</code></dt><dd>Chaque version, depuis la 0.1.0.</dd>
+ </dl>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Les imports descendent.</b>Le moteur tourne sans fenêtre.</li>
+  <li><b>Le registre ouvre, le moteur reste fermé.</b>Un type de plus, zéro ligne de moteur.</li>
+  <li><b>Les migrations ajoutent.</b>Jamais de renommage ni de suppression.</li>
+ </ul>
+</div></section>
+<footer class="ft"><div class="wrap"><div class="ftc">
+ <div><img src="../logo/jln-creme.svg" alt=""></div>
+ <div><small>Projet</small>KULU bureau · le livre</div>
+ <div><small>Planche</small>13 · L'architecture du code</div>
+ <div><small>Version décrite</small>0.64.0</div>
+ <div><small>Édition</small>Décembre 2026</div>
+</div></div></footer>
+</body></html>

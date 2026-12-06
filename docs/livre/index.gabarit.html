@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Livre de KULU bureau</title>
+<link rel="stylesheet" href="livre.css">
+</head><body>
+<header class="hero grille">
+ <div class="wrap">
+  <div>
+   <div class="marque"><img src="logo/jln-degrade.svg" alt=""><span>Prince Jean Luc De Nteppe<small>Livre de KULU bureau · version {{VERSION}}</small></span></div>
+   <h1>Comprendre <em>KULU</em>, planche par planche</h1>
+   <p class="chapo">KULU est une application de bureau qui planifie et exécute des pipelines de données : requêtes SQL, transferts de fichiers, scripts, calculs Spark, e-mails. Ce livre explique comment elle fonctionne, d'après son code.</p>
+   <p class="note">À lire dans l'ordre pour découvrir, ou à la planche pour retrouver un point précis.</p>
+  </div>
+  <figure class="capture"><img src="captures/main.webp" alt="L'Atelier de KULU : un pipeline dessiné avec des étapes colorées par famille, une condition, une jonction ET, et le panneau des paramètres"><figcaption>L'Atelier, version {{VERSION}}. Données d'exemple.</figcaption></figure>
+ </div>
+ <nav class="nav" aria-label="Sections"><div class="wrap">
+  <a href="#sommaire">Sommaire</a><a href="#lire">Comment lire ce livre</a><a href="#sources">Sources</a>
+ </div></nav>
+</header>
+
+<section class="band p" id="sommaire"><div class="wrap pl">
+ <div><p class="lib">Sommaire</p><h2>{{NB}} planches</h2><p>De ce que fait KULU jusqu'à la façon dont son code est rangé.</p></div>
+ <div>{{SOMMAIRE}}</div>
+</div></section>
+
+<section class="band" id="lire"><div class="wrap">
+ <p class="lib">Comment lire ce livre</p><h2 style="margin-bottom:24px">Quatre parties, du plus visible au plus profond</h2>
+ <div class="parties p4">
+  <div><h3>I · Découvrir</h3><p>Ce que fait KULU, ses mots et ses écrans.</p></div>
+  <div><h3>II · Construire</h3><p>L'Atelier, les étapes, ce qui circule entre elles, les passerelles, les connexions.</p></div>
+  <div><h3>III · Faire tourner</h3><p>La planification, le moteur, le mode arrière-plan, le suivi et le partage.</p></div>
+  <div><h3>IV · Sous le capot</h3><p>Les couches du code, le registre, le modèle de données.</p></div>
+ </div>
+ <p class="note" style="margin-top:16px">Chaque planche suit le même ordre : une phrase pour l'idée, puis les explications, et ce qu'il faut retenir. Les concepts sont dessinés au trait ; les écrans sont de vraies captures.</p>
+</div></section>
+
+<section class="band p" id="sources"><div class="wrap pl">
+ <div><p class="lib">Sources</p><h2>D'après le code, pas d'après les maquettes</h2></div>
+ <div>
+  <p>Ce livre décrit la version {{VERSION}}. Chaque affirmation a été vérifiée dans le code : <code>core/</code>, <code>database/</code>, <code>ui/</code>. Les maquettes de la refonte (<code>docs/refonte/maquettes/</code>) montrent parfois des éléments « proposés » qui n'existent pas encore ; elles n'ont pas servi de source.</p>
+  <p>Les captures sont produites par <code>scripts/capture_views.py</code> à partir de l'application réelle, avec des données d'exemple. Pour les refaire : <code>python scripts/capture_views.py</code>, puis convertir les images utiles dans <code>docs/livre/captures/</code>.</p>
+  <p>Pour modifier une planche : éditer <code>docs/livre/contenu/NN-nom.html</code>, puis lancer <code>python docs/livre/construire.py</code>. Les tracés se redessinent avec <code>python docs/livre/traces/generer.py</code>.</p>
+ </div>
+</div></section>
+
+{{CARTOUCHE}}
+</body></html>

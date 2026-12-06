@@ -23,7 +23,7 @@ def get_step(step_type: str, config: dict) -> BaseStep:
     return _REGISTRY[step_type](config)
 ```
 L'exécuteur ([core/pipeline.py](../core/pipeline.py)) ne connaît qu'une seule ligne :
-`get_step(step_type, config)`. Il n'a jamais besoin de savoir que 17 types d'étapes existent, ni
+`get_step(step_type, config)`. Il n'a jamais besoin de savoir que 18 types d'étapes existent, ni
 lesquels. Ajouter un dix-huitième type = ajouter une ligne au dictionnaire, zéro ligne changée
 dans l'exécuteur. C'est l'essence du **principe ouvert/fermé** (une des idées derrière "SOLID") :
 ouvert à l'extension (on peut ajouter des types), fermé à la modification (le code qui les
@@ -39,7 +39,7 @@ outil (extensions VS Code, middlewares Django, providers Terraform...). Dès que
 ## L'interface commune (pourquoi toutes les étapes ont la même forme)
 
 Le registre ne fonctionne que parce que **toutes** les classes de step respectent le même
-contrat : hériter de `BaseStep` et implémenter `run(self, ctx, on_progress=None) -> StepResult`.
+contrat : hériter de `BaseStep` et implémenter `run(self, ctx, cancel_event=None, on_progress=None) -> StepResult`.
 L'exécuteur peut appeler `.run(...)` sur n'importe laquelle sans savoir laquelle c'est vraiment —
 c'est du **polymorphisme** : des objets de classes différentes, utilisés de façon interchangeable
 parce qu'ils partagent la même interface. C'est ce qui permet au registre d'exister : sans

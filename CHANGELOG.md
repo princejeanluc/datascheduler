@@ -29,7 +29,16 @@ bas pour son introduction).
 
 ## [Non publié]
 
-## [0.63.0] - 2026-11-23
+### Documentation
+- **Livre de KULU** (`docs/livre/`) — 13 planches illustrées qui expliquent le fonctionnement de
+  l'application d'après le code de la version 0.64.0 : pipelines, écrans, Atelier, types
+  d'étapes, variables et expressions, passerelles, connexions et secrets, planification, moteur,
+  mode arrière-plan, suivi et partage, architecture. Captures réelles de l'application.
+- README et `docs/*.md` remis à jour (18 types d'étapes, signature `run()` avec
+  `cancel_event`, moteur en graphe, dépendances) ; les documents de cadrage d'origine et
+  `docs/documentation.html` sont marqués comme historiques.
+
+## [0.65.0] - 2026-12-06
 
 ### Ajouté
 - **Refonte, lot C-Historique-3** — un bouton « Tous les pipelines ▾ » dans les filtres de
@@ -37,6 +46,23 @@ bas pour son introduction).
   runs et remplace le bouton par une puce « Pipeline : *Nom* × », qui revient à « Tous les
   pipelines » en un clic. Se combine avec le filtre de statut et la recherche libre déjà
   existants.
+
+## [0.64.0] - 2026-12-02
+
+### Ajouté
+- **Refonte, lot C-Requetes-SQL-2** — dans l'atelier Requêtes SQL : chaque requête est classée
+  lecture ou écriture (nouvelle fonction `classify_sql`, même analyse que le futur aperçu des
+  résultats) ; une pastille « écrit » apparaît sur la carte d'une requête qui modifie des
+  données ; des filtres « Toutes »/« Lecture »/« Écriture »/« Inutilisées » permettent d'isoler
+  les requêtes de la bibliothèque, combinés à la recherche déjà existante.
+
+## [0.63.0] - 2026-12-02
+
+### Ajouté
+- **Refonte, lot C-Requetes-SQL-1** — dans l'atelier Requêtes SQL : `Ctrl+S` enregistre la requête
+  active depuis l'éditeur (indice « Ctrl S » à côté du bouton « Enregistrer ») ; importer un
+  fichier `.sql` demande confirmation si l'éditeur n'est pas vide ; la barre d'état affiche la
+  position du curseur (« ligne N, col M ») et le nombre de lignes.
 
 ## [0.62.0] - 2026-11-17
 

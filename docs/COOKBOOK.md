@@ -27,7 +27,7 @@ patron dans l'ordre — c'est exactement celui suivi pour les derniers steps ajo
    from .base import BaseStep, StepContext, StepResult
 
    class MonNouveauStep(BaseStep):
-       def run(self, ctx: StepContext, on_progress=None) -> StepResult:
+       def run(self, ctx: StepContext, cancel_event=None, on_progress=None) -> StepResult:
            result = StepResult()
            try:
                # ... votre logique, en utilisant self.config (dict) et ctx ...
@@ -36,7 +36,8 @@ patron dans l'ordre — c'est exactement celui suivi pour les derniers steps ajo
                result.error = str(e)
            return result
    ```
-   Conventions à respecter : ne jamais lever d'exception hors de `run()` (voir
+   Conventions à respecter : consulter `cancel_event.is_set()` (s'il n'est pas `None`) entre deux
+   opérations longues pour respecter l'annulation, ne jamais lever d'exception hors de `run()` (voir
    `docs/CONCEPTS.md`), lire la config via `self.config.get("cle", valeur_par_defaut)`, résoudre
    les tokens de date avec `ctx.resolve_tokens(...)` si votre step utilise un texte configurable
    par l'utilisateur (chemin, sujet d'email, URL...).

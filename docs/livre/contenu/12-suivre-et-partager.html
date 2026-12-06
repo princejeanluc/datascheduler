@@ -1,0 +1,58 @@
+<!--
+numero: 12
+titre: Suivre et partager
+titre_html: Suivre, alerter, <em>partager</em>
+partie: III · Faire tourner
+resume: Historique, journal, notifications, journal des modifications, export et import.
+chapo: Tout run laisse une trace détaillée, toute modification aussi. Un pipeline se partage dans un fichier qui garde ses secrets chiffrés.
+figure: captures/historique-run.webp
+alt: L'Historique avec la grille des 90 derniers jours et la liste des exécutions ; à droite, le panneau d'une exécution en échec avec son journal
+legende: Une exécution ouverte depuis l'Historique : erreur, journal, actions.
+sections: historique|L'historique;alertes|Les alertes;modifs|Les modifications;partager|Partager
+-->
+<section class="band p" id="historique"><div class="wrap pl">
+ <div><p class="lib">L'historique</p><h2>Chaque run, en détail</h2></div>
+ <div>
+  <p>L'Historique résume les 90 derniers jours dans une grille, un pipeline par ligne et un jour par case. Dessous, la liste des exécutions se filtre par statut. Un run s'ouvre dans un panneau : l'erreur, le journal (recherche, filtre « erreurs », copie, export), et deux actions, <b>reprendre depuis l'échec</b> et <b>voir dans le graphe</b>.</p>
+  <p>« Voir dans le graphe » ouvre l'Atelier en lecture seule sur ce run : l'état de chaque étape sur le canevas, le panneau d'échec avec ses tentatives, et un chronogramme qui place chaque étape et chaque tentative dans le temps.</p>
+  <p>Les heures sont stockées en UTC et affichées dans le fuseau du poste.</p>
+ </div>
+</div></section>
+
+<section class="band" id="alertes"><div class="wrap pl">
+ <div><p class="lib">Les alertes</p><h2>Dans le pipeline, ou en résumé</h2></div>
+ <div>
+  <p>Deux façons d'être prévenu :</p>
+  <ul>
+   <li><b>Dans le pipeline</b> : une étape e-mail ou HTTP branchée sur un port d'erreur, ou réglée sur « toujours exécuter », avec <code>{error}</code> et <code>{failed_step}</code> dans le message.</li>
+   <li><b>Le résumé périodique</b> : dans Paramètres, Notifications, un e-mail quotidien ou hebdomadaire, à l’heure choisie, qui récapitule les exécutions depuis le précédent envoi (succès et échecs). Rien ne part s’il n’y a eu aucune exécution. Il passe par un profil SMTP et part vers une liste de destinataires.</li>
+  </ul>
+  <p>La vue Ressources complète le suivi : un échantillon du processeur et de la mémoire chaque minute, gardé 7 jours (réglable).</p>
+ </div>
+</div></section>
+
+<section class="band p" id="modifs"><div class="wrap pl">
+ <div><p class="lib">Les modifications</p><h2>Qui a changé quoi</h2></div>
+ <div>
+  <p>Chaque création, modification, suppression, export et import de pipeline est inscrit dans un journal d'audit, avec la date, l'utilisateur Windows et le détail. Le journal survit à la suppression du pipeline, dont il garde le nom. On le consulte dans l'Historique.</p>
+ </div>
+</div></section>
+
+<section class="band" id="partager"><div class="wrap pl">
+ <div><p class="lib">Partager</p><h2>Le fichier .dspipeline</h2></div>
+ <div>
+  <p>Exporter un pipeline produit un fichier <code>.dspipeline</code> : un JSON versionné (format 3) qui contient les étapes, les liaisons, les positions, les zones, les variables, et les profils et requêtes utilisés. Chaque élément y est désigné par un identifiant universel (UUID), jamais par un numéro local qui n'aurait pas de sens sur un autre poste.</p>
+  <p>À l'<b>import</b>, KULU vérifie que tous les types d'étapes du fichier sont connus de sa version, détecte un pipeline déjà présent, et <b>réutilise</b> les profils qui existent déjà au lieu de les dupliquer en silence. Les fichiers des anciennes versions du format s'importent toujours.</p>
+  <p>La <b>duplication</b> d'un pipeline dans la même base passe par ce même mécanisme.</p>
+  <p class="note">Le déclenchement « après un autre pipeline » n'est pas exporté : il désigne un pipeline de l'installation d'origine.</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Un run se rejoue sous les yeux.</b>Canevas, tentatives et chronogramme.</li>
+  <li><b>Deux niveaux d'alerte.</b>Une étape de secours, ou un résumé périodique.</li>
+  <li><b>Exporter, c'est migrer.</b>Un fichier portable, secrets chiffrés à part.</li>
+ </ul>
+</div></section>

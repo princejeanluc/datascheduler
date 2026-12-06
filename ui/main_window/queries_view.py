@@ -13,13 +13,21 @@ décidé que la requête est prête.
 """
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QFrame, QListWidget, QListWidgetItem,
     QLabel, QLineEdit, QComboBox, QMessageBox, QFileDialog, QAbstractItemView, QSizePolicy,
 )
 from ui.styles import COLORS, FONT_MONO
-from ui.sql_editor import SqlEditorWidget
+from ui.sql_editor import SqlEditorWidget, classify_sql
 from .widgets import _action_btn, _make_search_input
+
+# C10 (lot C-Requetes-SQL-2) : filtres de la bibliothèque — "ALL" est la valeur par défaut, les
+# autres correspondent à classify_sql() ("READ"/"WRITE") sauf "UNUSED" (compte d'usage à 0, déjà
+# calculé par ailleurs, sans rapport avec la classification lecture/écriture).
+_USAGE_FILTER_OPTIONS = [
+    ("Toutes", "ALL"), ("Lecture", "READ"), ("Écriture", "WRITE"), ("Inutilisées", "UNUSED"),
+]
 
 
 # ──────────────────────────────────────────────
@@ -57,6 +65,19 @@ class _QueryCard(QFrame):
         name.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         top.addWidget(name, stretch=1)
 
+        # C10 : pastille "écrit" — seulement pour une requête classée WRITE, jamais pour READ
+        # (aucune pastille sur la maquette pour une requête de lecture).
+        self.classification = classify_sql(query.sql_text)
+        self.usage_count = usage_count
+        if self.classification == "WRITE":
+            badge_write = QLabel("écrit")
+            badge_write.setStyleSheet(
+                f"background: transparent; color: {COLORS['warning']}; font-size: 10px; "
+                f"font-weight: 700; padding: 1px 6px; border-radius: 8px; "
+                f"border: 1px solid {COLORS['border_warning']};"
+            )
+            top.addWidget(badge_write)
+
         badge = QLabel(f"{usage_count} pipeline(s)" if usage_count else "Aucun")
         badge_bg = "rgba(62,143,176,.18)" if usage_count else COLORS["bg_card"]
         badge_fg = COLORS["signal_pale"] if usage_count else COLORS["text_dim"]
@@ -91,8 +112,14 @@ class _QueryCard(QFrame):
 
         self.set_active(False)
 
-    def matches(self, needle: str) -> bool:
-        return not needle or needle in self._search_text
+    def matches(self, needle: str, usage_filter: str = "ALL") -> bool:
+        if needle and needle not in self._search_text:
+            return False
+        if usage_filter == "UNUSED":
+            return self.usage_count == 0
+        if usage_filter in ("READ", "WRITE"):
+            return self.classification == usage_filter
+        return True
 
     def set_active(self, active: bool):
         self._active = active
@@ -116,6 +143,7 @@ class QueriesView(QWidget):
     def __init__(self):
         super().__init__()
         self._active_id: int | None = None
+        self._usage_filter = "ALL"   # C10, lot C-Requetes-SQL-2
         self._build_ui()
         self.refresh()
 
@@ -161,6 +189,24 @@ class QueriesView(QWidget):
         self.inp_search.setMaximumWidth(16_777_215)   # occupe la largeur du panneau, pas 240px fixe
         self.inp_search.textChanged.connect(self._on_search_changed)
         layout.addWidget(self.inp_search)
+
+        # C10 : pastilles filtrantes — même patron visuel que les segments de statut de
+        # l'Historique (_set_active_status), état purement local à cet écran. Stylées ici
+        # directement (sans passer par _set_usage_filter, qui appelle _apply_search_filter —
+        # self.list_widget n'existe pas encore à ce stade de _build_sidebar) ; refresh() (appelé
+        # juste après _build_ui() dans __init__) applique le filtre une fois la liste construite.
+        usage_row = QHBoxLayout(); usage_row.setSpacing(6)
+        self._usage_buttons = {}
+        for label, value in _USAGE_FILTER_OPTIONS:
+            btn = QPushButton(label)
+            btn.setFixedHeight(24)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.clicked.connect(lambda _, v=value: self._set_usage_filter(v))
+            self._usage_buttons[value] = btn
+            self._style_usage_btn(btn, value == self._usage_filter)
+            usage_row.addWidget(btn)
+        usage_row.addStretch()
+        layout.addLayout(usage_row)
 
         btn_new = QPushButton("+ Nouvelle requête")
         btn_new.setFixedHeight(32)
@@ -273,6 +319,16 @@ class QueriesView(QWidget):
                                        tooltip="Importer un .sql", size=(30, 30))
         self.btn_export = _action_btn("fa5s.file-export", object_name="secondary",
                                        tooltip="Exporter en .sql", size=(30, 30))
+        # C8 (lot C-Requetes-SQL-1) : indice visuel du raccourci — QPushButton ne permet pas un
+        # texte à deux graisses dans le même libellé (contrairement à la maquette) sans widget
+        # personnalisé ; même patron qu'un label séparé déjà utilisé pour ce rôle
+        # (settings_view.py::ctrl_s_hint), écart documenté dans la note d'impact.
+        ctrl_s_hint = QLabel("Ctrl S")
+        ctrl_s_hint.setStyleSheet(
+            f"background: transparent; color: {COLORS['text_muted']}; font-size: 10.5px; "
+            f"font-family: {FONT_MONO};"
+        )
+        row2.addWidget(ctrl_s_hint)
         self.btn_save   = QPushButton("Enregistrer")
         self.btn_save.setFixedHeight(30)
         for b in (self.btn_format, self.btn_dup, self.btn_import, self.btn_export, self.btn_save):
@@ -286,6 +342,10 @@ class QueriesView(QWidget):
             "SELECT col1, col2\nFROM ma_table\nWHERE condition = :param\nORDER BY col1"
         )
         layout.addWidget(self.editor, stretch=1)
+        # C8 : Ctrl+S enregistre depuis l'éditeur — posé sur self.editor.editor (le
+        # QPlainTextEdit sous-jacent, documenté comme exposé pour cet usage, sql_editor.py),
+        # même patron que pipelines_view.py (QShortcut(QKeySequence("Ctrl+N"), ...)).
+        QShortcut(QKeySequence("Ctrl+S"), self.editor.editor, activated=self._on_save_query)
 
         status = QWidget()
         status.setObjectName("workshopStatus")
@@ -296,6 +356,17 @@ class QueriesView(QWidget):
         s_layout = QHBoxLayout(status)
         s_layout.setContentsMargins(18, 5, 18, 5)
         s_layout.setSpacing(14)
+        # C11 : position du curseur et nombre de lignes — ordre de la maquette SQL.html (avant
+        # la pastille d'usage, à gauche de la barre).
+        self.lbl_position = QLabel("ligne 1, col 1")
+        self.lbl_line_count = QLabel("1 ligne")
+        for lbl in (self.lbl_position, self.lbl_line_count):
+            lbl.setStyleSheet(
+                f"background: transparent; color: {COLORS['text_dim']}; font-size: 11px;"
+            )
+            s_layout.addWidget(lbl)
+        self.editor.editor.cursorPositionChanged.connect(self._update_editor_status)
+        self.editor.editor.textChanged.connect(self._update_editor_status)
         self.lbl_usage = QLabel("Aucun pipeline")
         self.lbl_usage.setStyleSheet(
             f"background: {COLORS['bg_card']}; color: {COLORS['text_dim']}; font-size: 10px; "
@@ -404,7 +475,23 @@ class QueriesView(QWidget):
         for i in range(self.list_widget.count()):
             item = self.list_widget.item(i)
             card = self.list_widget.itemWidget(item)
-            item.setHidden(not card.matches(needle))
+            item.setHidden(not card.matches(needle, self._usage_filter))
+
+    @staticmethod
+    def _style_usage_btn(btn: QPushButton, active: bool):
+        btn.setStyleSheet(
+            f"QPushButton {{ border-radius: 12px; padding: 0 9px; font-size: 11.5px; "
+            f"background: {COLORS['bg_hover'] if active else 'transparent'}; "
+            f"color: {COLORS['text_main'] if active else COLORS['text_dim']}; "
+            f"border: 1px solid {COLORS['border_strong'] if active else COLORS['border']}; }}"
+            f"QPushButton:hover {{ border-color: {COLORS['accent']}; color: {COLORS['text_main']}; }}"
+        )
+
+    def _set_usage_filter(self, value: str):
+        self._usage_filter = value
+        for v, btn in self._usage_buttons.items():
+            self._style_usage_btn(btn, v == value)
+        self._apply_search_filter()
 
     # ── Sélection ──────────────────────────────
 
@@ -467,6 +554,15 @@ class QueriesView(QWidget):
             self._active_id = None
         self.refresh()
 
+    def _update_editor_status(self):
+        """C11 : position du curseur et nombre de lignes, 1-indexés — mis à jour sur
+        cursorPositionChanged (déplacement) et textChanged (le nombre de lignes peut changer
+        sans déplacer le curseur, ex. un collage en fin de texte)."""
+        cursor = self.editor.editor.textCursor()
+        self.lbl_position.setText(f"ligne {cursor.blockNumber() + 1}, col {cursor.columnNumber() + 1}")
+        n = self.editor.editor.document().blockCount()
+        self.lbl_line_count.setText(f"{n} ligne" if n == 1 else f"{n} lignes")
+
     def _on_save_query(self):
         from database import db_manager as db
 
@@ -488,6 +584,17 @@ class QueriesView(QWidget):
         self.refresh()
 
     def _on_import_sql(self):
+        # C9 (lot C-Requetes-SQL-1) : un import remplace tout le contenu de l'éditeur (set_text
+        # ci-dessous) — confirmation seulement si ce contenu n'est pas vide, pour ne jamais
+        # redemander sur une requête fraîchement créée.
+        if self.editor.text().strip():
+            reply = QMessageBox.question(
+                self, "Importer un fichier SQL",
+                "Le contenu actuel de l'éditeur sera remplacé par le fichier importé. Continuer ?",
+                QMessageBox.Yes | QMessageBox.No,
+            )
+            if reply != QMessageBox.Yes:
+                return
         path, _ = QFileDialog.getOpenFileName(self, "Importer un fichier SQL", "", "Fichiers SQL (*.sql);;Tous les fichiers (*)")
         if not path:
             return
