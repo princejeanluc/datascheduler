@@ -1,0 +1,57 @@
+<!--
+numero: 03
+titre: Le tour des écrans
+titre_html: Le tour des <em>écrans</em>
+partie: I · Découvrir
+resume: Aujourd'hui, Pipelines, Atelier, Connexions, Requêtes SQL, Historique, Ressources, Paramètres.
+chapo: Chaque écran répond à une question : qu'est-ce qui m'attend, qu'est-ce que j'ai, qu'est-ce qui s'est passé, comment c'est réglé.
+figure: captures/aujourdhui.webp
+alt: L'écran Aujourd'hui : à gauche les échecs et exécutions manquées à traiter, à droite les dernières exécutions de chaque pipeline
+legende: Aujourd'hui, l'écran d'accueil. Données d'exemple.
+sections: travail|Le travail du jour;construire|Construire;suivre|Suivre;regler|Régler
+-->
+<section class="band" id="travail"><div class="wrap pl">
+ <div><p class="lib">Le travail du jour</p><h2>Aujourd'hui et Pipelines</h2></div>
+ <div class="galerie">
+  <div><h3>Aujourd'hui</h3><p>La colonne « À traiter » range les échecs et les exécutions manquées du plus urgent au moins urgent, avec l'erreur, l'étape fautive et les actions : reprendre depuis l'échec, lancer, ignorer. À droite, les dernières exécutions de chaque pipeline, et un onglet qui montre les dépendances entre pipelines. En haut : « Tout exécuter » et « Nouveau pipeline ».</p></div>
+  <figure class="capture"><img src="../captures/pipelines.webp" alt="L'écran Pipelines : la liste des pipelines avec statut, étapes, planification et boutons d'action" loading="lazy"><figcaption>Pipelines : statut, étapes en miniature, planification, actions.</figcaption></figure>
+  <div style="grid-column:1/-1"><p><b>Pipelines</b> liste tout ce qui existe. Le statut dit où en est chaque pipeline (au repos, en cours avec l'étape courante, en échec, manqué, inactif). La colonne Étapes résume le graphe. Un pipeline qui se lance après un autre est signalé par une flèche. Les actions : lancer ou reprendre, ouvrir dans l'Atelier, régler, et un menu pour dupliquer, valider à blanc, exporter, supprimer. Un bouton importe un fichier <code>.dspipeline</code>.</p></div>
+ </div>
+</div></section>
+
+<section class="band p" id="construire"><div class="wrap pl">
+ <div><p class="lib">Construire</p><h2>Atelier, Connexions, Requêtes SQL</h2></div>
+ <div class="galerie">
+  <figure class="capture"><img src="../captures/connexions.webp" alt="L'écran Connexions : les profils de bases de données avec leur cible, leur dernier test et les pipelines qui les utilisent" loading="lazy"><figcaption>Connexions : un onglet par famille, dernier test, utilisation.</figcaption></figure>
+  <figure class="capture"><img src="../captures/sql.webp" alt="L'atelier Requêtes SQL : la bibliothèque à gauche, l'éditeur avec coloration et jetons à droite" loading="lazy"><figcaption>Requêtes SQL : bibliothèque, éditeur, jetons disponibles.</figcaption></figure>
+  <div style="grid-column:1/-1">
+   <p><b>L'Atelier</b> est l'éditeur graphique d'un pipeline (planche 04). <b>Connexions</b> range les profils par onglet (bases de données, fichiers et notifications, Big Data), affiche le résultat du dernier test et les pipelines qui utilisent chaque profil, et propose un bilan de santé qui les teste tous. <b>Requêtes SQL</b> est une bibliothèque de requêtes nommées : classées en lecture ou écriture, filtrables, avec un éditeur coloré, le formatage automatique, <code>Ctrl+S</code> pour enregistrer, et la liste des jetons utilisables dans la requête.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="suivre"><div class="wrap pl">
+ <div><p class="lib">Suivre</p><h2>Historique et Ressources</h2></div>
+ <div class="galerie">
+  <figure class="capture"><img src="../captures/historique-run.webp" alt="L'Historique : la fréquence d'exécution sur 90 jours, la liste des exécutions, et le panneau d'une exécution en échec avec son journal" loading="lazy"><figcaption>Historique : 90 jours en un coup d'œil, et le détail d'un run.</figcaption></figure>
+  <figure class="capture"><img src="../captures/ressources.webp" alt="L'écran Ressources : processeur, mémoire et nombre de pipelines en cours sur 24 heures, avec le plafond de concurrence" loading="lazy"><figcaption>Ressources : processeur, mémoire, exécutions en cours.</figcaption></figure>
+  <div style="grid-column:1/-1"><p><b>Historique</b> montre une grille de 90 jours par pipeline (un clic ouvre les exécutions du jour), puis la liste filtrable par statut. Un run s'ouvre dans un panneau : erreur, journal cherchable et filtrable, et les boutons reprendre, voir dans le graphe, exporter le journal. Un onglet garde le journal des modifications (qui a créé, modifié, exporté ou importé quoi). <b>Ressources</b> trace le processeur et la mémoire du processus KULU, un point par minute, face au nombre de pipelines en cours et au plafond. Survoler un instant montre quels pipelines tournaient.</p></div>
+ </div>
+</div></section>
+
+<section class="band p" id="regler"><div class="wrap pl">
+ <div><p class="lib">Régler</p><h2>Paramètres et Aide</h2></div>
+ <div class="galerie">
+  <figure class="capture"><img src="../captures/parametres.webp" alt="L'écran Paramètres, section Ordonnanceur : fuseau horaire, tolérance de rattrapage, plafond d'exécutions simultanées, mode d'exécution, tickets Kerberos" loading="lazy"><figcaption>Paramètres : chaque réglage dit s'il s'applique tout de suite ou au redémarrage.</figcaption></figure>
+  <div><p><b>Paramètres</b> regroupe cinq sections : Ordonnanceur (fuseau, tolérance de rattrapage, regroupement des rattrapages, plafond d'exécutions simultanées, mode d'exécution, tickets Kerberos), Journalisation, Interface (fréquences de rafraîchissement), Notifications (résumé périodique par e-mail) et Ressources (échantillonnage). Une recherche filtre les réglages.</p><p><b>Aide</b> contient des rubriques pédagogiques intégrées à l'application, consultables sans réseau.</p></div>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Aujourd'hui dit quoi faire.</b>Échecs et oublis, du plus urgent au moins urgent.</li>
+  <li><b>Les profils sont partagés.</b>Une connexion se crée une fois et sert à plusieurs pipelines.</li>
+  <li><b>Tout se retrouve.</b>Chaque run et chaque modification ont leur trace.</li>
+ </ul>
+</div></section>

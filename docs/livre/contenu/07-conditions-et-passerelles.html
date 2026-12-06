@@ -1,0 +1,73 @@
+<!--
+numero: 07
+titre: Conditions et passerelles
+titre_html: Choisir, diviser, <em>rejoindre</em>
+partie: II · Construire un pipeline
+resume: L'aiguillage, la passerelle parallèle, la jonction ET/OU, et le port d'erreur.
+chapo: Les passerelles sont les losanges du canevas. Elles ne traitent aucune donnée : elles décident par où passe l'exécution.
+figure: traces/trace-passerelles.svg
+alt: Une condition n'ouvre qu'une sortie, la passerelle parallèle ouvre les deux, la jonction ET attend les deux branches ; en bas, le port d'erreur d'une étape mène à une étape de secours
+legende: L'accent : la jonction ET, qui attend toutes ses branches.
+sections: regle|La règle de base;condition|L'aiguillage;parallele|La parallèle;jonction|La jonction;erreur|Le port d'erreur
+-->
+<section class="band"><div class="wrap">
+ <p class="phrase">Une étape qui a plusieurs liaisons entrantes part dès qu'une seule a abouti. Pour attendre toutes les branches, il faut le dire : c'est le rôle de la jonction ET.</p>
+</div></section>
+
+<section class="band p" id="regle"><div class="wrap pl">
+ <div><p class="lib">La règle de base</p><h2>Quand une étape part-elle ?</h2></div>
+ <div>
+  <p>Le moteur parcourt le graphe dans l'ordre (planche 10). Pour chaque étape, il regarde ses liaisons entrantes. Une liaison est <b>disponible</b> si l'étape d'où elle part a tourné et a pris la sortie dont part la liaison. Elle est <b>indisponible</b> si cette étape a été ignorée, ou a pris une autre sortie : l'autre branche d'une condition, ou le port d'erreur.</p>
+  <ul>
+   <li>Aucune liaison entrante : l'étape part (c'est un début de pipeline).</li>
+   <li>Au moins une disponible : l'étape part. C'est un <b>OU implicite</b>.</li>
+   <li>Toutes indisponibles : l'étape est <b>ignorée</b>, avec la raison « branche non sélectionnée » ou « dépendance en échec ».</li>
+  </ul>
+  <p>Une étape réglée sur <b>toujours exécuter</b> part dans tous les cas.</p>
+ </div>
+</div></section>
+
+<section class="band" id="condition"><div class="wrap pl">
+ <div><p class="lib">L'aiguillage</p><h2>La condition : vrai ou faux</h2><p><code>CONDITION</code></p></div>
+ <div>
+  <p>Elle évalue une expression (planche 06), par exemple <code>var:nb_lignes &gt; 0</code>, et n'ouvre qu'une de ses deux sorties : <b>vrai</b> (liaison verte) ou <b>faux</b> (liaison rouge). Tout ce qui ne dépend que de l'autre sortie est ignoré, sans être un échec.</p>
+  <p>Le fichier courant traverse la condition : l'étape qui la suit reçoit le fichier d'avant.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="parallele"><div class="wrap pl">
+ <div><p class="lib">La parallèle</p><h2>Diviser le flux</h2><p><code>GATEWAY_PARALLEL</code></p></div>
+ <div>
+  <p>Elle rend visible un point où le flux se divise. Elle ne fait rien de plus : n'importe quelle étape peut déjà avoir plusieurs liaisons sortantes, et toutes les branches partent. La passerelle sert à la lecture du dessin.</p>
+  <p>Les branches tournent <b>vraiment en même temps</b> seulement si le pipeline l'autorise : réglage « Exécuter les branches indépendantes en parallèle », avec un plafond de 1 à 16 branches simultanées (4 par défaut). Sinon, elles s'enchaînent l'une après l'autre.</p>
+ </div>
+</div></section>
+
+<section class="band" id="jonction"><div class="wrap pl">
+ <div><p class="lib">La jonction</p><h2>Rejoindre : ET ou OU</h2><p><code>GATEWAY_JOIN</code></p></div>
+ <div>
+  <div class="cmp">
+   <div><h3>Mode ET (« Toutes »)</h3><p>N'avance que si <b>toutes</b> les liaisons entrantes ont abouti. Si une seule branche a échoué ou a été ignorée, la jonction <b>échoue elle-même</b>, ce qui permet de brancher un traitement d'erreur sur son port d'erreur.</p></div>
+   <div><h3>Mode OU (par défaut)</h3><p>Avance dès qu'<b>au moins une</b> branche a abouti. C'est le comportement implicite de toute étape, rendu visible et voulu.</p></div>
+  </div>
+  <p style="margin-top:16px"><b>Quel fichier continue ?</b> Avec plusieurs branches, il n'y a pas de fusion automatique. On désigne dans la jonction la branche dont le fichier continue. Sans choix, la jonction ne fait que synchroniser et ne transmet aucun fichier.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="erreur"><div class="wrap pl">
+ <div><p class="lib">Le port d'erreur</p><h2>Prévoir l'échec dans le dessin</h2></div>
+ <div>
+  <p>Chaque étape a un port d'erreur, en bas, marqué « ! ». Une liaison qui en part ne devient disponible que si l'étape échoue. On y branche une alerte, un nettoyage, un repli. Dans la vue d'une exécution, l'écran dit « Port d'erreur suivi » quand c'est arrivé.</p>
+  <p>Une liaison d'erreur ne transporte pas de fichier : une étape branchée là ne doit pas compter sur les données de l'étape en échec.</p>
+  <div class="encart"><b>Piège connu</b>Ne branchez pas une liaison d'erreur dans une jonction ET : sur le chemin normal, cette liaison est indisponible, et la jonction échouerait à chaque fois.</div>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Plusieurs entrées, c'est un OU.</b>Une seule branche suffit, sauf jonction ET.</li>
+  <li><b>La parallèle se lit, le réglage s'exécute.</b>Le vrai parallélisme est un réglage du pipeline.</li>
+  <li><b>L'échec a sa sortie.</b>Le port d'erreur mène au traitement de secours.</li>
+ </ul>
+</div></section>

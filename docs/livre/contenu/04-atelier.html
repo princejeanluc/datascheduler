@@ -1,0 +1,74 @@
+<!--
+numero: 04
+titre: L'Atelier
+titre_html: L'Atelier, où l'on <em>dessine</em>
+partie: II · Construire un pipeline
+resume: Ajouter, relier, ranger, valider : l'éditeur graphique d'un pipeline.
+chapo: Un pipeline se construit sur un canevas : on y pose des étapes, on tire des liaisons d'un port à l'autre, on règle chaque étape dans son panneau. Rien ne s'enregistre sans qu'on le demande.
+figure: captures/ajout.webp
+alt: L'Atelier avec le panneau Ajouter ouvert à gauche : passerelles, étapes par famille ; à droite, l'aperçu de l'étape Copie locale avant insertion
+legende: Le panneau « Ajouter » et l'aperçu d'une étape avant de l'insérer.
+sections: cadre|Le cadre;noeud|Lire un nœud;gestes|Les gestes;valider|Valider
+-->
+<section class="band"><div class="wrap">
+ <p class="phrase">Le dessin est le pipeline. Ce que montre le canevas est exactement ce qui sera exécuté.</p>
+</div></section>
+
+<section class="band p" id="cadre"><div class="wrap pl">
+ <div><p class="lib">Le cadre</p><h2>Trois colonnes</h2></div>
+ <div>
+  <p>À gauche, la liste des pipelines, repliable. Au centre, le canevas, avec un rail d'outils, une recherche de nœud, un zoom et une mini-carte. À droite, le panneau du pipeline ou de l'étape sélectionnée. En haut, un fil d'Ariane et deux boutons : <b>Valider à blanc</b> et <b>Exécuter</b>.</p>
+  <p>Deux boutons enregistrent séparément : <b>Enregistrer le graphe</b> (étapes, liaisons, positions, zones) et <b>Enregistrer les paramètres</b> (planification, déclenchement en chaîne, exécution, variables).</p>
+  <p>Le rail d'outils, de haut en bas : ajouter une étape, ajouter une zone, dupliquer la sélection (<code>Ctrl+D</code>), supprimer, ranger tout automatiquement par rang, ranger la sélection, annuler le rangement, mini-carte, tout déplier ou replier, et l'aide de l'éditeur.</p>
+ </div>
+</div></section>
+
+<section class="band" id="noeud"><div class="wrap pl">
+ <div><p class="lib">Lire un nœud</p><h2>Couleur, ports, état</h2></div>
+ <div>
+  <figure class="capture" style="margin-bottom:18px"><img src="../captures/grammaire.webp" alt="La grammaire des nœuds : une étape de chaque famille, une étape dépliée avec ses réglages, les trois passerelles en losange, et des liaisons vrai, faux et erreur" loading="lazy"><figcaption>La grammaire : une étape par famille, une étape dépliée, les passerelles en losange.</figcaption></figure>
+  <ul>
+   <li><b>La couleur</b> dit la famille : extraction et chargement, transfert et diffusion, exécution et scripts, Big Data, notification, variables, passerelles (planche 05). La petite ligne du haut rappelle la famille et le moteur ou protocole.</li>
+   <li><b>Les ports</b> : une entrée à gauche, une sortie à droite, et un <b>port d'erreur</b> en bas, marqué « ! ». Une liaison tirée du port d'erreur ne sert que si l'étape échoue (planche 07).</li>
+   <li><b>Les liaisons</b> se distinguent : normale, vrai (vert) et faux (rouge) depuis une condition, erreur (jaune, pointillé).</li>
+   <li><b>Déplier</b> un nœud (le triangle) montre sa configuration et les variables qu'il lit ou écrit.</li>
+   <li>Pendant ou après une exécution, chaque nœud affiche son état, sa durée, ses lignes ou la taille du fichier produit.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band p" id="gestes"><div class="wrap pl">
+ <div><p class="lib">Les gestes</p><h2>Ajouter, relier, réutiliser</h2></div>
+ <div>
+  <ol class="etapes">
+   <li><span><b>Ajouter.</b> Le panneau « Ajouter » liste les passerelles (aiguillage, parallèle, jonction), les étapes par famille, et « Mes modèles ». Un clic montre l'aperçu : ce que l'étape reçoit, ce qu'elle produit, la connexion qu'elle demande. On l'insère après la sélection, ou on la glisse sur le canevas ou sur une liaison existante.</span></li>
+   <li><span><b>Relier.</b> Tirer d'un port de sortie vers un port d'entrée. Une étape peut avoir plusieurs liaisons entrantes et sortantes.</span></li>
+   <li><span><b>Régler.</b> Double-cliquer ouvre la configuration de l'étape : connexion, requête, chemins, et les réglages communs (tentatives, délai, toujours exécuter, nom de sortie).</span></li>
+   <li><span><b>Réutiliser.</b> Clic droit sur une étape : dupliquer, enregistrer comme modèle, supprimer. Un modèle est une copie figée de la configuration, qu'on retrouve dans « Mes modèles » pour n'importe quel pipeline.</span></li>
+   <li><span><b>Ranger.</b> Des guides d'alignement aident au placement. Les zones encadrent un groupe d'étapes, sans effet sur l'exécution. Le rangement automatique place les étapes en colonnes, par rang.</span></li>
+  </ol>
+ </div>
+</div></section>
+
+<section class="band" id="valider"><div class="wrap pl">
+ <div><p class="lib">Valider</p><h2>Avant de planifier</h2></div>
+ <div>
+  <p>À l'enregistrement, KULU vérifie la forme du graphe : pas de boucle, des noms de sortie uniques, et chaque étape qui a besoin d’un fichier reçoit bien une liaison qui le lui apporte (à moins d’avoir un chemin source explicite). Les problèmes s'affichent dans un panneau de validation.</p>
+  <p><b>Valider à blanc</b> va plus loin, sans rien exécuter :</p>
+  <ul>
+   <li>chaque profil et chaque requête référencés existent encore ;</li>
+   <li>chaque expression <code>{expr:…}</code> et chaque variable de pipeline sont bien écrites ;</li>
+   <li>une vraie connexion réussit pour chaque profil utilisé.</li>
+  </ul>
+  <p>Une référence manquante ou une expression invalide bloque. Un échec de connexion n'est qu'un avertissement : ce peut être un incident réseau passager.</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Trois ports par étape.</b>Entrée, sortie, et erreur en bas.</li>
+  <li><b>Graphe et paramètres s'enregistrent à part.</b>Deux boutons, deux portées.</li>
+  <li><b>Valider à blanc avant d'activer.</b>Références, expressions et connexions, sans rien exécuter.</li>
+ </ul>
+</div></section>

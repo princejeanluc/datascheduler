@@ -1,0 +1,65 @@
+<!--
+numero: 01
+titre: KULU en bref
+titre_html: Un orchestrateur sur le <em>poste</em>
+partie: I · Découvrir
+resume: Ce que fait KULU, pour qui, et où il tourne.
+chapo: KULU enchaîne des tâches sur les données (requêtes SQL, transferts de fichiers, scripts, calculs Spark, e-mails) et les lance à l'heure dite. Tout se dessine, rien ne se code.
+figure: captures/main.webp
+alt: L'Atelier de KULU : un pipeline dessiné avec des étapes colorées par famille, une condition en losange, une jonction ET, et le panneau des paramètres à droite
+legende: L'Atelier, où se dessine un pipeline. Capture de la version 0.64.0.
+sections: quoi|Ce qu'il fait;ou|Où il tourne;ecrans|Les écrans;lire|Lire ce livre
+-->
+<section class="band"><div class="wrap">
+ <p class="phrase">Un pipeline, c'est une recette : extraire les ventes, les compresser, les déposer chez le partenaire, prévenir l'équipe. KULU la suit, chaque nuit, et garde la trace de chaque fois.</p>
+</div></section>
+
+<section class="band p" id="quoi"><div class="wrap pl">
+ <div><p class="lib">Ce qu'il fait</p><h2>Un pipeline, des étapes, des exécutions</h2></div>
+ <div>
+  <p>On dessine un <b>pipeline</b> dans l'Atelier : des <b>étapes</b> reliées par des flèches. Chaque étape fait une seule chose. Elle peut extraire une table en CSV, charger un fichier dans une base, l'envoyer par FTP ou SFTP, appeler une API, lancer un script Python, exécuter une requête Spark sur un cluster Hadoop, ou envoyer un e-mail. KULU propose 18 types d'étapes (planche 05).</p>
+  <p>Le pipeline se lance à la main ou selon une planification : chaque jour à 6 h, chaque lundi, le 1<sup>er</sup> du mois, ou une expression cron. Il peut aussi partir après un autre pipeline. Chaque lancement crée une <b>exécution</b> (un run) : son statut, ses journaux et sa durée sont gardés dans l'historique.</p>
+  <p>Entre les étapes circulent des fichiers, des variables et des valeurs calculées. Des conditions et des passerelles permettent de choisir une branche, d'en lancer plusieurs à la fois, puis de les rejoindre.</p>
+ </div>
+</div></section>
+
+<section class="band" id="ou"><div class="wrap pl">
+ <div><p class="lib">Où il tourne</p><h2>Sur un poste Windows, sans serveur</h2></div>
+ <div>
+  <p>KULU est une application de bureau Windows, écrite en Python avec Qt (PySide6) et livrée sous forme d'un dossier <code>KULU.exe</code>. Aucun client Oracle ni pilote de base à installer : les pilotes sont inclus.</p>
+  <p>Toutes ses données vivent dans un seul fichier SQLite, dans <code>%APPDATA%\DataScheduler\</code>, avec les journaux dans le sous-dossier <code>logs\</code>. Les mots de passe y sont chiffrés avec une clé gardée dans le coffre Windows de la session (planche 08).</p>
+  <p>Par défaut, les pipelines tournent tant que l'application est ouverte. Le <b>mode arrière-plan</b> confie leur exécution à un processus séparé, qui continue quand la fenêtre est fermée (planche 11).</p>
+  <div class="encart"><b>Un nom, deux héritages</b>L'application s'appelait DataScheduler. Le nom visible est devenu KULU, mais le dossier de données, le dépôt et le service du coffre Windows gardent l'ancien nom, pour ne pas casser les installations existantes.</div>
+ </div>
+</div></section>
+
+<section class="band p" id="ecrans"><div class="wrap pl">
+ <div><p class="lib">Les écrans</p><h2>Huit entrées et un atelier</h2><p>La planche 03 les montre un par un.</p></div>
+ <dl class="lex">
+  <dt>Aujourd'hui</dt><dd>Ce qui demande une action (échecs, exécutions manquées), les dernières exécutions et les dépendances entre pipelines.</dd>
+  <dt>Pipelines</dt><dd>La liste, avec statut, planification, prochaine exécution, et les actions : lancer, éditer, dupliquer, exporter, supprimer.</dd>
+  <dt>Atelier</dt><dd>L'éditeur graphique d'un pipeline, et la vue d'une exécution passée.</dd>
+  <dt>Connexions</dt><dd>Les profils réutilisables : bases, FTP, SMTP, SSH, Kerberos, élévation.</dd>
+  <dt>Requêtes SQL</dt><dd>La bibliothèque de requêtes nommées, avec éditeur, aperçu et formatage.</dd>
+  <dt>Historique</dt><dd>Toutes les exécutions, filtrables, avec leur journal, et le journal des modifications.</dd>
+  <dt>Ressources</dt><dd>Processeur et mémoire de l'application dans le temps, face au nombre d'exécutions en cours.</dd>
+  <dt>Paramètres et Aide</dt><dd>Fuseau, concurrence, journaux, notifications, mode d'exécution ; et des rubriques d'aide intégrées.</dd>
+ </dl>
+</div></section>
+
+<section class="band" id="lire"><div class="wrap pl">
+ <div><p class="lib">Lire ce livre</p><h2>Quatre parties</h2></div>
+ <div>
+  <p><b>Découvrir</b> pose les mots. <b>Construire</b> explique l'Atelier, les étapes et ce qui circule entre elles. <b>Faire tourner</b> décrit la planification, le moteur, le mode arrière-plan et le suivi. <b>Sous le capot</b> s'adresse à qui veut lire ou modifier le code.</p>
+  <p class="note">Ce livre décrit la version {{VERSION}} et s'appuie sur le code, pas sur les maquettes de la refonte. Les captures sont produites par <code>scripts/capture_views.py</code> à partir de l'application réelle, avec des données d'exemple.</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>On dessine, on ne code pas.</b>Un pipeline est un graphe d'étapes, construit dans l'Atelier.</li>
+  <li><b>Tout est local.</b>Un exécutable, un fichier SQLite, des mots de passe chiffrés.</li>
+  <li><b>Chaque exécution laisse une trace.</b>Statut, journal, durée, étape par étape.</li>
+ </ul>
+</div></section>

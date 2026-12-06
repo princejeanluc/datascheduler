@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 · Pipeline, étape, run · Livre KULU bureau</title>
+<link rel="stylesheet" href="../livre.css">
+</head><body>
+<header class="hero grille">
+ <div class="wrap">
+  <div>
+   <a class="marque" href="../index.html"><img src="../logo/jln-degrade.svg" alt=""><span>Livre de KULU bureau<small>Partie I · Découvrir · planche 02</small></span></a>
+   <h1>Pipeline, étape, <em>run</em></h1>
+   <p class="chapo">Le pipeline est la recette, l'étape une ligne de la recette, le run le plat préparé tel jour à telle heure. On modifie un pipeline, on consulte un run.</p>
+  </div>
+  <figure class="trace"><img src="../traces/trace-pipeline-run.svg" alt="Un pipeline dessiné en haut, et trois exécutions datées en dessous ; dans la dernière, l&#x27;étape charger a échoué"><figcaption>L'accent : l'étape qui a échoué, dans un seul run. La définition, elle, n'a pas changé.</figcaption></figure>
+ </div>
+ <nav class="nav" aria-label="Navigation"><div class="wrap"><a href="../index.html">Sommaire</a><a href="#pipeline">Le pipeline</a><a href="#etape">L'étape</a><a href="#run">Le run</a><a href="#statuts">Les statuts</a><span class="sep"></span><a href="01-kulu-en-bref.html">Précédente</a><a href="03-les-ecrans.html">Suivante</a></div></nav>
+</header>
+<section class="band"><div class="wrap">
+ <p class="phrase">Quand on dit « le pipeline a planté », on parle d'un run. Le pipeline, lui, tournera peut-être très bien demain.</p>
+</div></section>
+
+<section class="band p" id="pipeline"><div class="wrap pl">
+ <div><p class="lib">Le pipeline</p><h2>Une définition nommée</h2></div>
+ <div>
+  <p>Un pipeline a un nom, une description, un état actif ou inactif, et une planification. Il contient des étapes et les liaisons entre elles, des <b>zones</b> (des cadres nommés pour regrouper visuellement des étapes, sans effet à l'exécution) et des <b>variables de pipeline</b> (planche 06).</p>
+  <p>Il porte aussi ses réglages d'exécution : empêcher deux exécutions simultanées, exécuter les branches indépendantes en parallèle (et combien à la fois), se lancer après un autre pipeline.</p>
+ </div>
+</div></section>
+
+<section class="band" id="etape"><div class="wrap pl">
+ <div><p class="lib">L'étape</p><h2>Une action typée, et ses règles</h2></div>
+ <div>
+  <p>Chaque étape a un <b>type</b> (l'un des 18 de la planche 05), un libellé, et une configuration propre à son type : le profil de connexion, la requête, le chemin, le corps de l'e-mail.</p>
+  <p>Quatre réglages s'appliquent à toutes les étapes :</p>
+  <ul>
+   <li><b>Tentatives</b> : combien de fois la relancer après un échec, et après quel délai (5 s par défaut, configurable jusqu'à de longues attentes).</li>
+   <li><b>Délai maximal</b> : au-delà, l'étape est marquée en échec. 0 veut dire sans limite.</li>
+   <li><b>Toujours exécuter</b> : elle tourne même si une étape avant elle a échoué. Utile pour un nettoyage ou une alerte.</li>
+   <li><b>Nom de sortie</b> : publier ce qu'elle produit sous un nom, pour qu'une étape plus loin le retrouve (planche 06).</li>
+  </ul>
+  <p>Chaque étape a enfin une clé stable (<code>_step_key</code>), un identifiant qui ne change pas quand on réenregistre le pipeline. C'est par elle que les liaisons et l'historique désignent une étape.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="run"><div class="wrap pl">
+ <div><p class="lib">Le run</p><h2>Ce qui s'est passé, figé</h2></div>
+ <div>
+  <p>Chaque lancement crée un run. Il retient :</p>
+  <ul>
+   <li><b>son origine</b> : planifié, manuel, déclenché par un autre pipeline, rattrapage d'une exécution manquée, ou reprise après un échec ;</li>
+   <li><b>une photo du graphe</b> au moment du lancement, pour que l'historique reste juste même si le pipeline change ensuite ;</li>
+   <li><b>une ligne par étape</b> : statut, tentatives horodatées, lignes traitées, fichier produit et sa taille, branche suivie, message d'erreur ;</li>
+   <li><b>un journal</b> à niveaux, consultable et exportable depuis l'Historique.</li>
+  </ul>
+  <p>Un run en échec peut être <b>repris depuis l'échec</b> : les étapes déjà réussies ne sont pas rejouées, leurs fichiers sont réutilisés, et seule la suite repart (planche 10).</p>
+ </div>
+</div></section>
+
+<section class="band" id="statuts"><div class="wrap pl">
+ <div><p class="lib">Les statuts</p><h2>Ceux du run, ceux de l'étape</h2></div>
+ <div>
+  <dl class="lex">
+   <dt>En cours</dt><dd>Le run tourne. L'écran montre l'étape courante, en direct.</dd>
+   <dt>Réussi</dt><dd>Toutes les étapes qui devaient tourner ont réussi.</dd>
+   <dt>Échec</dt><dd>Au moins une étape a échoué après ses tentatives.</dd>
+   <dt>Annulé</dt><dd>Quelqu'un l'a interrompu.</dd>
+   <dt>Ignorée <span class="note">(étape)</span></dt><dd>Elle n'avait pas à tourner : branche non choisie par une condition, ou dépendance en échec.</dd>
+   <dt>Reprise <span class="note">(étape)</span></dt><dd>Déjà réussie lors du run repris, non rejouée.</dd>
+  </dl>
+  <p class="note" style="margin-top:14px">Un pipeline qui n'a jamais tourné, ou qui attend, est au repos (IDLE). L'écran Pipelines affiche aussi « inactif » et « manqué ».</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Le pipeline se modifie.</b>Le run, jamais : il raconte ce qui a tourné.</li>
+  <li><b>L'étape porte ses règles.</b>Tentatives, délai, toujours exécuter.</li>
+  <li><b>On reprend, on ne recommence pas.</b>Un échec se reprend à partir de l'étape fautive.</li>
+ </ul>
+</div></section>
+<footer class="ft"><div class="wrap"><div class="ftc">
+ <div><img src="../logo/jln-creme.svg" alt=""></div>
+ <div><small>Projet</small>KULU bureau · le livre</div>
+ <div><small>Planche</small>02 · Pipeline, étape, run</div>
+ <div><small>Version décrite</small>0.64.0</div>
+ <div><small>Édition</small>Décembre 2026</div>
+</div></div></footer>
+</body></html>
