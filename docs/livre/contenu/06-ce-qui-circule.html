@@ -1,0 +1,86 @@
+<!--
+numero: 06
+titre: Ce qui circule entre les étapes
+titre_html: Ce qui <em>circule</em> entre les étapes
+partie: II · Construire un pipeline
+resume: Le fichier courant, les sorties nommées, les variables, les jetons et les expressions.
+chapo: Une étape ne parle aux autres que par un contexte qui voyage le long du graphe. Elle y lit ce que les précédentes ont laissé, et y dépose ce que les suivantes utiliseront.
+figure: captures/sql.webp
+alt: L'éditeur de requêtes SQL avec une requête qui utilise une expression de date calculée et des jetons, et la liste des jetons disponibles en bas
+legende: Une requête qui calcule « hier » avec une expression. La barre du bas liste les jetons.
+sections: fichier|Le fichier;variables|Les variables;jetons|Les jetons;expressions|Les expressions
+-->
+<section class="band"><div class="wrap">
+ <p class="phrase">Trois choses voyagent : des fichiers, des variables, et le nombre de lignes traitées. Tout le reste se calcule à partir d'elles.</p>
+</div></section>
+
+<section class="band p" id="fichier"><div class="wrap pl">
+ <div><p class="lib">Le fichier</p><h2>Le fichier courant, et les sorties nommées</h2></div>
+ <div>
+  <p>Quand une étape produit un fichier (un CSV extrait, une archive ZIP), il devient le <b>fichier courant</b>. L'étape suivante, reliée par une liaison, le reçoit sans rien configurer : un envoi FTP envoie ce fichier-là.</p>
+  <p>Quand plusieurs fichiers existent en même temps, deux outils évitent toute ambiguïté :</p>
+  <ul>
+   <li>un <b>nom de sortie</b> sur l'étape productrice, que n'importe quelle étape plus loin retrouve avec le jeton <code>{artifact:nom}</code> ;</li>
+   <li>un <b>chemin source explicite</b> sur l'étape consommatrice, qui ignore alors le fichier courant.</li>
+  </ul>
+  <p>Après une jonction, aucun fichier n'est choisi en silence : il faut désigner la branche dont le fichier continue (planche 07).</p>
+  <div class="encart"><b>Le contrat des scripts Python</b>Un script peut recevoir <code>{ds_context_in}</code> et <code>{ds_context_out}</code> en arguments : deux chemins de fichiers JSON. Le premier liste les fichiers déjà produits, le second permet au script de publier les siens pour les étapes suivantes.</div>
+ </div>
+</div></section>
+
+<section class="band" id="variables"><div class="wrap pl">
+ <div><p class="lib">Les variables</p><h2>Trois façons d'en créer</h2></div>
+ <div>
+  <dl class="lex">
+   <dt>Variables de pipeline</dt><dd>Déclarées dans les paramètres du pipeline, avec une valeur par défaut calculée au démarrage du run. L'ordre compte : une variable peut utiliser celles déclarées au-dessus d'elle. Exemple : <code>base_date</code> puis <code>date_add(var:base_date, -7)</code>.</dd>
+   <dt>Extraction de variables</dt><dd>Lit une source d'une ligne, par exemple le résultat d'un <code>SELECT COUNT(*)</code>, et range chaque colonne dans une variable typée (nombre, texte, date).</dd>
+   <dt>Définir une variable</dt><dd>Calcule une ou plusieurs variables avec une expression, au milieu du pipeline.</dd>
+  </dl>
+  <p style="margin-top:14px">On lit une variable avec <code>{var:nom}</code> dans un champ texte, ou <code>var:nom</code> dans une expression. Une condition garde son type : une comparaison numérique reste numérique.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="jetons"><div class="wrap pl">
+ <div><p class="lib">Les jetons</p><h2>Des trous remplis à l'exécution</h2><p>Valables dans les chemins, noms de fichiers, requêtes, URL, corps HTTP, sujets et corps d'e-mail.</p></div>
+ <div>
+  <div style="overflow-x:auto"><table class="types">
+   <thead><tr><th>Jeton</th><th>Remplacé par</th></tr></thead>
+   <tbody>
+    <tr><td><code>{yyyy} {yy} {MM} {dd} {HH} {mm} {ss}</code></td><td>Les parties de la date et de l'heure du moment.</td></tr>
+    <tr><td><code>{yyyyMMdd} {yyyyMMddHHmm}</code></td><td>Les formes compactes, par exemple <code>20261204</code>.</td></tr>
+    <tr><td><code>{output_file}</code></td><td>Le chemin du fichier courant.</td></tr>
+    <tr><td><code>{rows_count}</code></td><td>Le nombre de lignes traitées jusqu'ici.</td></tr>
+    <tr><td><code>{error} {failed_step}</code></td><td>Le message et l'étape d'un échec, pour une alerte « toujours exécuter ».</td></tr>
+    <tr><td><code>{artifact:nom}</code></td><td>Le chemin d'une sortie nommée.</td></tr>
+    <tr><td><code>{var:nom}</code></td><td>La valeur d'une variable, en texte.</td></tr>
+    <tr><td><code>{expr:…}</code></td><td>Le résultat d'une expression.</td></tr>
+   </tbody>
+  </table></div>
+  <p class="note" style="margin-top:12px">Un jeton qui ne peut pas être résolu reste tel quel dans le texte. L'erreur se voit à l'exécution au lieu de passer inaperçue avec une valeur vide.</p>
+ </div>
+</div></section>
+
+<section class="band" id="expressions"><div class="wrap pl">
+ <div><p class="lib">Les expressions</p><h2>Un petit langage, sans risque</h2></div>
+ <div>
+  <p>Les conditions, <code>{expr:…}</code>, « Définir une variable » et les variables de pipeline partagent le même langage :</p>
+  <ul>
+   <li>des valeurs : nombres, textes entre guillemets, <code>rows_count</code>, <code>var:nom</code>, <code>artifact:nom</code> ;</li>
+   <li>des calculs : <code>+ - * /</code> et parenthèses ;</li>
+   <li>des comparaisons : <code>== != &lt; &lt;= &gt; &gt;=</code>, combinées par <code>and</code>, <code>or</code>, <code>not</code> ;</li>
+   <li>huit fonctions : <code>date_add</code>, <code>now</code>, <code>today</code>, <code>fmt</code>, <code>concat</code>, <code>upper</code>, <code>lower</code>, <code>round</code>.</li>
+  </ul>
+  <pre class="code">{expr:fmt(date_add(today(), -1), "{yyyy}-{MM}-{dd}")}   → hier, au format 2026-12-03
+var:nb_lignes &gt; 0 and rows_count &lt; 1000000          → une condition</pre>
+  <p>Ce langage n'exécute jamais de code Python : il est lu par un analyseur dédié, avec une liste fermée de fonctions. Une configuration modifiée à la main ne peut donc pas devenir une porte d'entrée.</p>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>La liaison porte le fichier.</b>Un nom de sortie lève l'ambiguïté quand il y en a plusieurs.</li>
+  <li><b>Les variables sont typées.</b>Créées au démarrage, extraites ou calculées.</li>
+  <li><b>Un seul langage d'expressions.</b>Le même partout, sans eval.</li>
+ </ul>
+</div></section>

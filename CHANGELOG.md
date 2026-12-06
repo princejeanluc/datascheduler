@@ -29,6 +29,15 @@ bas pour son introduction).
 
 ## [Non publié]
 
+### Documentation
+- **Livre de KULU** (`docs/livre/`) — 13 planches illustrées qui expliquent le fonctionnement de
+  l'application d'après le code de la version 0.64.0 : pipelines, écrans, Atelier, types
+  d'étapes, variables et expressions, passerelles, connexions et secrets, planification, moteur,
+  mode arrière-plan, suivi et partage, architecture. Captures réelles de l'application.
+- README et `docs/*.md` remis à jour (18 types d'étapes, signature `run()` avec
+  `cancel_event`, moteur en graphe, dépendances) ; les documents de cadrage d'origine et
+  `docs/documentation.html` sont marqués comme historiques.
+
 ## [0.65.0] - 2026-12-06
 
 ### Ajouté

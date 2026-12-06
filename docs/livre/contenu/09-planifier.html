@@ -1,0 +1,57 @@
+<!--
+numero: 09
+titre: Planifier et déclencher
+titre_html: Quand un pipeline <em>part</em>
+partie: III · Faire tourner
+resume: Planification, enchaînement entre pipelines, rattrapage, plafond de concurrence.
+chapo: Un pipeline part pour cinq raisons : son heure, un clic, la fin d'un autre pipeline, le rattrapage d'une heure manquée, ou la reprise d'un échec. Chaque run garde la sienne.
+figure: captures/aujourdhui-rattrapage.webp
+alt: L'écran Aujourd'hui avec des exécutions manquées à rattraper : lancer maintenant ou ignorer
+legende: Des exécutions manquées pendant que le poste était éteint, proposées au rattrapage.
+sections: heure|L'heure;chaine|En chaîne;rattrapage|Le rattrapage;garde|Les garde-fous
+-->
+<section class="band p" id="heure"><div class="wrap pl">
+ <div><p class="lib">L'heure</p><h2>Jour, semaine, mois ou cron</h2></div>
+ <div>
+  <p>Dans les paramètres du pipeline, quatre onglets : <b>Jour</b> (une heure), <b>Semaine</b> (un jour et une heure), <b>Mois</b> (un jour du mois et une heure), <b>Cron</b> (une expression libre). L'expression cron générée est toujours affichée.</p>
+  <p>Toutes les heures s'entendent dans le <b>fuseau horaire</b> réglé dans Paramètres (détecté sur le poste à l'installation). Un pipeline inactif n'est pas planifié, mais se lance toujours à la main.</p>
+  <p>La planification repose sur APScheduler. Elle est reconstruite à chaque démarrage à partir de la base, et mise à jour à chaud quand on modifie un pipeline.</p>
+ </div>
+</div></section>
+
+<section class="band" id="chaine"><div class="wrap pl">
+ <div><p class="lib">En chaîne</p><h2>Après un autre pipeline</h2></div>
+ <div>
+  <p>« Lancer aussi après » tel pipeline, « si elle » <b>réussit</b>, <b>échoue</b> ou <b>se termine</b>. Ce déclenchement s'ajoute à la planification du pipeline, il ne la remplace pas. L'écran Aujourd'hui dessine ces dépendances, et la liste Pipelines les signale par une flèche.</p>
+  <p>Une exécution <b>annulée</b> ne déclenche jamais la suite : un arrêt voulu ne doit pas lancer une cascade.</p>
+ </div>
+</div></section>
+
+<section class="band p" id="rattrapage"><div class="wrap pl">
+ <div><p class="lib">Le rattrapage</p><h2>Le poste était éteint</h2></div>
+ <div>
+  <p>Au démarrage (en mode « dans l'application »), KULU compare l'heure prévue de chaque pipeline actif à l'heure actuelle. Une exécution manquée dans la <b>tolérance de rattrapage</b> (60 minutes par défaut) est proposée dans une fenêtre, puis reste dans « À traiter » jusqu'à ce qu'on la lance ou qu'on l'ignore. Au-delà de la tolérance, elle n'est pas rattrapée.</p>
+  <p>Si plusieurs déclenchements ont été manqués, le réglage « Regrouper les rattrapages » n'en rejoue qu'un seul.</p>
+  <p class="note">Ce contrôle a lieu avant que le planificateur ne recalcule les prochaines heures : c'est la seule fenêtre où la trace de l'heure manquée existe encore.</p>
+ </div>
+</div></section>
+
+<section class="band" id="garde"><div class="wrap pl">
+ <div><p class="lib">Les garde-fous</p><h2>Ne pas saturer le poste</h2></div>
+ <div>
+  <dl class="lex">
+   <dt>Plafond d'exécutions simultanées</dt><dd>6 par défaut, pour tout KULU. Au-delà, un nouveau lancement (manuel, planifié ou en chaîne) est <b>refusé, pas mis en file</b>. Un run planifié refusé attend son prochain déclenchement.</dd>
+   <dt>Empêcher les exécutions simultanées</dt><dd>Réglage par pipeline : si le pipeline tourne déjà, un nouveau lancement est ignoré.</dd>
+   <dt>Branches en parallèle</dt><dd>Par pipeline, de 1 à 16 branches à la fois (planche 07).</dd>
+  </dl>
+ </div>
+</div></section>
+
+<section class="band n"><div class="wrap">
+ <p class="lib">À retenir</p>
+ <ul class="retenir">
+  <li><b>Un fuseau pour tout.</b>Celui des Paramètres, pas celui d'un serveur.</li>
+  <li><b>L'enchaînement s'ajoute.</b>Une annulation ne déclenche rien.</li>
+  <li><b>Refusé n'est pas différé.</b>Au-delà du plafond, rien n'attend en file.</li>
+ </ul>
+</div></section>

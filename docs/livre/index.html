@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Livre de KULU bureau</title>
+<link rel="stylesheet" href="livre.css">
+</head><body>
+<header class="hero grille">
+ <div class="wrap">
+  <div>
+   <div class="marque"><img src="logo/jln-degrade.svg" alt=""><span>Prince Jean Luc De Nteppe<small>Livre de KULU bureau · version 0.64.0</small></span></div>
+   <h1>Comprendre <em>KULU</em>, planche par planche</h1>
+   <p class="chapo">KULU est une application de bureau qui planifie et exécute des pipelines de données : requêtes SQL, transferts de fichiers, scripts, calculs Spark, e-mails. Ce livre explique comment elle fonctionne, d'après son code.</p>
+   <p class="note">À lire dans l'ordre pour découvrir, ou à la planche pour retrouver un point précis.</p>
+  </div>
+  <figure class="capture"><img src="captures/main.webp" alt="L'Atelier de KULU : un pipeline dessiné avec des étapes colorées par famille, une condition, une jonction ET, et le panneau des paramètres"><figcaption>L'Atelier, version 0.64.0. Données d'exemple.</figcaption></figure>
+ </div>
+ <nav class="nav" aria-label="Sections"><div class="wrap">
+  <a href="#sommaire">Sommaire</a><a href="#lire">Comment lire ce livre</a><a href="#sources">Sources</a>
+ </div></nav>
+</header>
+
+<section class="band p" id="sommaire"><div class="wrap pl">
+ <div><p class="lib">Sommaire</p><h2>13 planches</h2><p>De ce que fait KULU jusqu'à la façon dont son code est rangé.</p></div>
+ <div><h3 style="margin:0px 0 10px">I · Découvrir</h3><div class="som"><a href="planches/01-kulu-en-bref.html"><span class="no">01</span><span><h3>KULU en bref</h3><p>Ce que fait KULU, pour qui, et où il tourne.</p></span></a><a href="planches/02-pipeline-etape-run.html"><span class="no">02</span><span><h3>Pipeline, étape, run</h3><p>La définition, ses actions, ses exécutions, et leurs statuts.</p></span></a><a href="planches/03-les-ecrans.html"><span class="no">03</span><span><h3>Le tour des écrans</h3><p>Aujourd&#x27;hui, Pipelines, Atelier, Connexions, Requêtes SQL, Historique, Ressources, Paramètres.</p></span></a></div><h3 style="margin:28px 0 10px">II · Construire un pipeline</h3><div class="som"><a href="planches/04-atelier.html"><span class="no">04</span><span><h3>L&#x27;Atelier</h3><p>Ajouter, relier, ranger, valider : l&#x27;éditeur graphique d&#x27;un pipeline.</p></span></a><a href="planches/05-types-etapes.html"><span class="no">05</span><span><h3>Les 18 types d&#x27;étapes</h3><p>Le catalogue, rangé par famille, avec ce que chaque étape reçoit et produit.</p></span></a><a href="planches/06-ce-qui-circule.html"><span class="no">06</span><span><h3>Ce qui circule entre les étapes</h3><p>Le fichier courant, les sorties nommées, les variables, les jetons et les expressions.</p></span></a><a href="planches/07-conditions-et-passerelles.html"><span class="no">07</span><span><h3>Conditions et passerelles</h3><p>L&#x27;aiguillage, la passerelle parallèle, la jonction ET/OU, et le port d&#x27;erreur.</p></span></a><a href="planches/08-connexions-et-secrets.html"><span class="no">08</span><span><h3>Connexions et secrets</h3><p>Les profils réutilisables, leur test, et la façon dont les mots de passe sont protégés.</p></span></a></div><h3 style="margin:28px 0 10px">III · Faire tourner</h3><div class="som"><a href="planches/09-planifier.html"><span class="no">09</span><span><h3>Planifier et déclencher</h3><p>Planification, enchaînement entre pipelines, rattrapage, plafond de concurrence.</p></span></a><a href="planches/10-moteur.html"><span class="no">10</span><span><h3>Le moteur d&#x27;exécution</h3><p>Ordre topologique, échec isolé, parallélisme, tentatives, délai, annulation, reprise.</p></span></a><a href="planches/11-arriere-plan.html"><span class="no">11</span><span><h3>Le mode arrière-plan</h3><p>Le worker détaché, la tâche planifiée Windows, et la file de commandes en base.</p></span></a><a href="planches/12-suivre-et-partager.html"><span class="no">12</span><span><h3>Suivre et partager</h3><p>Historique, journal, notifications, journal des modifications, export et import.</p></span></a></div><h3 style="margin:28px 0 10px">IV · Sous le capot</h3><div class="som"><a href="planches/13-architecture.html"><span class="no">13</span><span><h3>L&#x27;architecture du code</h3><p>Les quatre couches, le registre des étapes, le modèle de données, et comment ajouter un type d&#x27;étape.</p></span></a></div></div>
+</div></section>
+
+<section class="band" id="lire"><div class="wrap">
+ <p class="lib">Comment lire ce livre</p><h2 style="margin-bottom:24px">Quatre parties, du plus visible au plus profond</h2>
+ <div class="parties p4">
+  <div><h3>I · Découvrir</h3><p>Ce que fait KULU, ses mots et ses écrans.</p></div>
+  <div><h3>II · Construire</h3><p>L'Atelier, les étapes, ce qui circule entre elles, les passerelles, les connexions.</p></div>
+  <div><h3>III · Faire tourner</h3><p>La planification, le moteur, le mode arrière-plan, le suivi et le partage.</p></div>
+  <div><h3>IV · Sous le capot</h3><p>Les couches du code, le registre, le modèle de données.</p></div>
+ </div>
+ <p class="note" style="margin-top:16px">Chaque planche suit le même ordre : une phrase pour l'idée, puis les explications, et ce qu'il faut retenir. Les concepts sont dessinés au trait ; les écrans sont de vraies captures.</p>
+</div></section>
+
+<section class="band p" id="sources"><div class="wrap pl">
+ <div><p class="lib">Sources</p><h2>D'après le code, pas d'après les maquettes</h2></div>
+ <div>
+  <p>Ce livre décrit la version 0.64.0. Chaque affirmation a été vérifiée dans le code : <code>core/</code>, <code>database/</code>, <code>ui/</code>. Les maquettes de la refonte (<code>docs/refonte/maquettes/</code>) montrent parfois des éléments « proposés » qui n'existent pas encore ; elles n'ont pas servi de source.</p>
+  <p>Les captures sont produites par <code>scripts/capture_views.py</code> à partir de l'application réelle, avec des données d'exemple. Pour les refaire : <code>python scripts/capture_views.py</code>, puis convertir les images utiles dans <code>docs/livre/captures/</code>.</p>
+  <p>Pour modifier une planche : éditer <code>docs/livre/contenu/NN-nom.html</code>, puis lancer <code>python docs/livre/construire.py</code>. Les tracés se redessinent avec <code>python docs/livre/traces/generer.py</code>.</p>
+ </div>
+</div></section>
+
+<footer class="ft"><div class="wrap"><div class="ftc">
+ <div><img src="logo/jln-creme.svg" alt=""></div>
+ <div><small>Projet</small>KULU bureau · le livre</div>
+ <div><small>Planche</small>Sommaire</div>
+ <div><small>Version décrite</small>0.64.0</div>
+ <div><small>Édition</small>Décembre 2026</div>
+</div></div></footer>
+</body></html>
