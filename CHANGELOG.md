@@ -29,6 +29,14 @@ bas pour son introduction).
 
 ## [Non publié]
 
+## [0.65.0] - 2026-12-06
+
+### Ajouté
+- **Refonte, lot C-Historique-4** — dans l'onglet « Journal des modifications » de
+  l'Historique : un champ de recherche « Nom, détail… » filtre les lignes par élément ou par
+  texte du changement, combiné à aucune autre recherche (filtre client, même patron que les
+  autres recherches de l'écran).
+
 ## [0.64.0] - 2026-12-02
 
 ### Ajouté
