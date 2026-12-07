@@ -539,6 +539,15 @@ class HistoryView(QWidget):
         self._mod_layout.setContentsMargins(0, 0, 0, 0)
         self._mod_layout.setSpacing(16)
 
+        # C12 : recherche "Nom, détail..." — placée à gauche des filtres par catégorie (C13,
+        # non construits ici, bloqués par B6).
+        mod_filters_row = QHBoxLayout()
+        self.inp_mod_search = _make_search_input("Nom, détail…")
+        self.inp_mod_search.textChanged.connect(self._refresh_audit_log)
+        mod_filters_row.addWidget(self.inp_mod_search)
+        mod_filters_row.addStretch()
+        self._mod_layout.addLayout(mod_filters_row)
+
         self.audit_table = self._build_audit_table([])
         self._mod_layout.addWidget(self.audit_table)
 
@@ -1324,13 +1333,21 @@ class HistoryView(QWidget):
             table.setRowHeight(r_idx, 36)
         return table
 
-    def _refresh_audit_log(self):
+    def _refresh_audit_log(self, *_args):
         """Onglet "Journal des modifications" (A11) — même patron que _refresh_frequency : la
         table est reconstruite (pas mise à jour ligne à ligne) et remplacée dans son layout à
-        chaque refresh()."""
+        chaque refresh(). C12 : recherche "Nom, détail..." — filtre client sur l'élément et le
+        détail déjà traduit, pas de requête db.* supplémentaire."""
         from database import db_manager as db
 
         events = db.get_audit_events(limit=200)
+        needle = self.inp_mod_search.text().strip().lower()
+        if needle:
+            events = [
+                e for e in events
+                if needle in (e.pipeline_name or "").lower()
+                or needle in _translate_audit_detail(e).lower()
+            ]
         new_table = self._build_audit_table(events)
         idx = self._mod_layout.indexOf(self.audit_table)
         self._mod_layout.removeWidget(self.audit_table)

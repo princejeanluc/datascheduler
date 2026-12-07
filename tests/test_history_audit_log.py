@@ -127,6 +127,52 @@ def test_history_view_second_tab_shows_the_audit_table(qapp, test_db):
     assert view._mod_layout.indexOf(view.audit_table) >= 0
 
 
+def test_mod_search_filters_by_element_name(qapp, test_db):
+    """C12 (lot C-Historique-4) : la recherche "Nom, détail..." isole les lignes dont
+    l'élément (colonne "Élément") contient le terme, insensible à la casse."""
+    from database import db_manager as db
+    from ui.main_window.history_view import HistoryView
+
+    db.log_audit_event("pipeline_created", pipeline_id=1, pipeline_name="Reporting ventes")
+    db.log_audit_event("pipeline_created", pipeline_id=2, pipeline_name="Purge staging")
+
+    view = HistoryView()
+    assert view.audit_table.rowCount() == 2
+
+    view.inp_mod_search.setText("ventes")
+    assert view.audit_table.rowCount() == 1
+    assert view.audit_table.item(0, 2).text() == "Reporting ventes"
+
+
+def test_mod_search_filters_by_detail_text(qapp, test_db):
+    """C12 : la recherche porte aussi sur la colonne "Ce qui a changé" (detail déjà traduit)."""
+    from database import db_manager as db
+    from ui.main_window.history_view import HistoryView
+
+    db.log_audit_event("pipeline_created", pipeline_id=1, pipeline_name="p1", detail="depuis « original »")
+    db.log_audit_event("pipeline_created", pipeline_id=2, pipeline_name="p2", detail="autre chose")
+
+    view = HistoryView()
+    view.inp_mod_search.setText("original")
+
+    assert view.audit_table.rowCount() == 1
+    assert view.audit_table.item(0, 2).text() == "p1"
+
+
+def test_mod_search_with_no_match_empties_the_table_and_clearing_restores_it(qapp, test_db):
+    from database import db_manager as db
+    from ui.main_window.history_view import HistoryView
+
+    db.log_audit_event("pipeline_created", pipeline_id=1, pipeline_name="p1")
+
+    view = HistoryView()
+    view.inp_mod_search.setText("ne-matche-rien")
+    assert view.audit_table.rowCount() == 0
+
+    view.inp_mod_search.setText("")
+    assert view.audit_table.rowCount() == 1
+
+
 def test_on_frequency_day_clicked_opens_bubble_with_that_days_runs(qapp, test_db):
     """A9 (refonte, lot A-Historique) : remplace l'ancien QDialog par la bulle ancrée Bubble —
     une ligne par run du jour, toute la ligne cliquable (vérifié séparément, voir

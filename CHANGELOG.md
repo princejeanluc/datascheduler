@@ -38,6 +38,14 @@ bas pour son introduction).
   `cancel_event`, moteur en graphe, dépendances) ; les documents de cadrage d'origine et
   `docs/documentation.html` sont marqués comme historiques.
 
+## [0.66.0] - 2026-12-07
+
+### Ajouté
+- **Refonte, lot C-Historique-4** — dans l'onglet « Journal des modifications » de
+  l'Historique : un champ de recherche « Nom, détail… » filtre les lignes par élément ou par
+  texte du changement, combiné à aucune autre recherche (filtre client, même patron que les
+  autres recherches de l'écran).
+
 ## [0.65.0] - 2026-12-06
 
 ### Ajouté
