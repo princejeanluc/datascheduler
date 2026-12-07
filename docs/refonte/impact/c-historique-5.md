@@ -104,10 +104,24 @@ Retour utilisateur sur une capture du lot : même en filtrant, un tableau qui re
 lignes laissait peu de place visible — le `QTableWidget` ("Exécutions" comme "Journal des
 modifications") gardait son `sizeHint` par défaut (quelques lignes) et affichait sa **propre**
 barre de défilement, imbriquée dans le défilement global de la page (`QScrollArea`, point 12 de
-« À garder tel quel » de la fiche). Corrigé par un helper partagé
-`ui/main_window/widgets.py::_size_table_to_rows` : désactive la barre de défilement interne
-(`Qt.ScrollBarAlwaysOff`) et fixe la hauteur du tableau à la somme des lignes **visibles**
-(`setFixedHeight`, recalculé à chaque `_apply_filters()`/reconstruction) — la page entière défile
-pour voir le reste, un seul défilement au lieu de deux imbriqués. Aucun impact base/export/heures.
-Tests ajoutés : `test_exec_table_has_no_internal_scrollbar_and_grows_with_visible_rows`,
-`test_audit_table_has_no_internal_scrollbar_and_grows_with_rows`.
+« À garder tel quel » de la fiche).
+
+Corrigé par un helper partagé `ui/main_window/widgets.py::_size_table_to_rows(table, max_rows=20)`
+à deux régimes, discuté et choisi avec l'utilisateur :
+- **jusqu'à 20 lignes visibles** : le tableau grandit exactement à la hauteur de son contenu, sans
+  barre de défilement propre — la page entière défile pour voir le reste (comportement du premier
+  correctif, conservé pour les petites listes).
+- **au-delà** : la hauteur se plafonne à 20 lignes et le tableau retrouve sa propre barre de
+  défilement, pour éviter qu'une liste nombreuse pousse la page à une hauteur démesurée. Voir plus
+  que ce qui est chargé se fait alors en paginant explicitement ("charger les suivantes", C2), pas
+  en laissant le tableau grandir sans fin.
+- `_RUNS_PAGE_SIZE` (B4/C2) passe de 100 à 50 : une page entière du tableau "Exécutions" reste
+  consultable par défilement interne sans avoir à recharger. `get_audit_events(limit=200)` reste
+  inchangée (plafond déjà existant, hors de ce correctif).
+
+Recalculé à chaque `_apply_filters()` (Exécutions) ou reconstruction (`_build_audit_table`,
+Journal des modifications). Aucun impact base/export/heures. Tests ajoutés :
+`test_exec_table_has_no_internal_scrollbar_and_grows_with_visible_rows`,
+`test_exec_table_caps_height_and_scrolls_internally_beyond_the_row_limit`,
+`test_audit_table_has_no_internal_scrollbar_and_grows_with_rows`,
+`test_audit_table_caps_height_and_scrolls_internally_beyond_the_row_limit`.

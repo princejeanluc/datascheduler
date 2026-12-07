@@ -44,7 +44,11 @@ _STATUS_FILTER_OPTIONS = [
 _PERIOD_OPTIONS = [("24 h", 24), ("7 j", 24 * 7), ("30 j", 24 * 30), ("90 j", 24 * 90)]
 _PERIOD_FOOTER_LABEL = {24: "24 heures", 24 * 7: "7 jours", 24 * 30: "30 jours", 24 * 90: "90 jours"}
 _DEFAULT_PERIOD_HOURS = 24 * 7
-_RUNS_PAGE_SIZE = 100
+# Taille d'une page (B4/C2) — alignée sur le plafond de lignes visibles sans défilement interne
+# de _size_table_to_rows (widgets.py, 20 lignes avant plafond, défilement interne jusqu'à cette
+# taille de page) : une page entière reste consultable par défilement interne du tableau avant
+# d'avoir besoin de "charger les suivantes" à nouveau.
+_RUNS_PAGE_SIZE = 50
 
 # Jours/mois en français écrits en dur (A5/A9) — même raison que dashboard_view.py : pas de
 # dépendance à la locale système.

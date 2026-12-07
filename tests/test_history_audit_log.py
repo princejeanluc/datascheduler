@@ -74,6 +74,22 @@ def test_audit_table_has_no_internal_scrollbar_and_grows_with_rows(qapp, test_db
     assert table.height() > table.horizontalHeader().height()
 
 
+def test_audit_table_caps_height_and_scrolls_internally_beyond_the_row_limit(qapp, test_db):
+    """Même plafond que le tableau "Exécutions" (lot C-Historique-5) : au-delà de 20 lignes, la
+    table du Journal des modifications arrête de grandir et retrouve sa propre barre de
+    défilement."""
+    from PySide6.QtCore import Qt
+
+    from database import db_manager as db
+    from ui.main_window.history_view import HistoryView
+
+    for i in range(25):
+        db.log_audit_event("pipeline_created", pipeline_id=i, pipeline_name=f"audit-cap-{i}")
+
+    table = HistoryView._build_audit_table(db.get_audit_events())
+    assert table.verticalScrollBarPolicy() == Qt.ScrollBarAsNeeded
+
+
 def test_event_type_label_and_color_covers_known_and_unknown_types():
     """A11 : seuls les 6 types connus ont un libellé/couleur dédiés — un type futur (B6 :
     connexion, requête, réglage) retombe sur le texte brut + text_main, jamais un crash."""

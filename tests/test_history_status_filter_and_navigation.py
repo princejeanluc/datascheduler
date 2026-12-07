@@ -307,6 +307,30 @@ def test_exec_table_has_no_internal_scrollbar_and_grows_with_visible_rows(qapp, 
     assert view.table.height() < height_all
 
 
+def test_exec_table_caps_height_and_scrolls_internally_beyond_the_row_limit(qapp, test_db):
+    """Au-delà de 20 lignes visibles, le tableau arrête de grandir et retrouve sa propre barre de
+    défilement (sinon une liste nombreuse pousserait la page à une hauteur démesurée) — pour voir
+    plus que ce qui est chargé, l'utilisateur pagine via "charger les suivantes" plutôt que de
+    laisser le tableau grandir sans fin."""
+    from PySide6.QtCore import Qt as Qt2
+
+    from ui.main_window.history_view import HistoryView
+
+    for i in range(25):
+        _make_run(f"hist-cap-{i}", "SUCCESS")
+
+    view = HistoryView()
+    assert view.table.verticalScrollBarPolicy() == Qt2.ScrollBarAsNeeded
+    height_25 = view.table.height()
+
+    for i in range(25, 40):
+        _make_run(f"hist-cap-{i}", "SUCCESS")
+    view.refresh()
+
+    assert view.table.verticalScrollBarPolicy() == Qt2.ScrollBarAsNeeded
+    assert view.table.height() == height_25
+
+
 def test_history_view_rows_exported_distinguishes_zero_from_none(qapp, test_db):
     """A6 : "0" quand rows_exported vaut réellement 0, "—" seulement quand il est absent — les
     deux cas rendaient autrefois le même tiret."""

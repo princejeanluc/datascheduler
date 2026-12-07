@@ -106,20 +106,30 @@ def _configure_columns(table: QTableWidget, stretch_cols: set) -> None:
         )
 
 
-def _size_table_to_rows(table: QTableWidget) -> None:
-    """Désactive le défilement interne d'un QTableWidget intégré à une vue qui défile déjà
-    globalement (QScrollArea unique, ex. history_view.py) — sans ceci, le tableau garde son
-    sizeHint par défaut (quelques lignes à peine) et fait apparaître sa propre barre de
-    défilement dès que le filtrage/la pagination renvoie beaucoup de lignes : un défilement
-    imbriqué dans un défilement, peu lisible (signalement utilisateur, lot C-Historique-5).
-    Dimensionne le widget à la hauteur exacte de ses lignes VISIBLES (un en-tête de groupe ou une
-    ligne masquée par un filtre ne compte pas) : la page entière défile pour montrer le reste.
-    """
-    table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-    rows_h = sum(
-        table.rowHeight(r) for r in range(table.rowCount()) if not table.isRowHidden(r)
-    )
-    table.setFixedHeight(table.horizontalHeader().height() + rows_h + 2 * table.frameWidth() + 2)
+def _size_table_to_rows(table: QTableWidget, max_rows: int = 20) -> None:
+    """Intégré à une vue qui défile déjà globalement (QScrollArea unique, ex. history_view.py) :
+    sans ceci, le tableau garde son sizeHint par défaut (quelques lignes à peine) et fait
+    apparaître sa propre barre de défilement dès que le filtrage/la pagination renvoie beaucoup de
+    lignes — un défilement imbriqué dans un défilement, peu lisible (signalement utilisateur, lot
+    C-Historique-5). Deux régimes, bornés par `max_rows` lignes VISIBLES (un en-tête de groupe ou
+    une ligne masquée par un filtre ne compte pas) :
+    - jusqu'à `max_rows` : le tableau grandit exactement à la hauteur de son contenu, sans barre de
+      défilement propre — la page entière défile pour montrer le reste (petites listes).
+    - au-delà : la hauteur est plafonnée à `max_rows` lignes (prises telles quelles, pas une
+      moyenne, les en-têtes de groupe n'ayant pas la même hauteur que les lignes de données) et le
+      tableau retrouve sa propre barre de défilement — évite qu'une liste nombreuse pousse la page
+      à une hauteur démesurée ; pour voir plus loin que ce qui est chargé, l'utilisateur pagine
+      explicitement (ex. "charger les suivantes", C2 de la fiche Historique)."""
+    visible_rows = [r for r in range(table.rowCount()) if not table.isRowHidden(r)]
+    header_h = table.horizontalHeader().height()
+    frame = 2 * table.frameWidth() + 2
+    if len(visible_rows) <= max_rows:
+        table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rows_h = sum(table.rowHeight(r) for r in visible_rows)
+    else:
+        table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        rows_h = sum(table.rowHeight(r) for r in visible_rows[:max_rows])
+    table.setFixedHeight(header_h + rows_h + frame)
 
 
 def _filter_table_rows(table: QTableWidget, needle: str, columns: list) -> None:
