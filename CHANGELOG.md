@@ -38,13 +38,22 @@ bas pour son introduction).
   `cancel_event`, moteur en graphe, dépendances) ; les documents de cadrage d'origine et
   `docs/documentation.html` sont marqués comme historiques.
 
-## [0.65.0] - 2026-12-06
+## [0.66.0] - 2026-12-07
 
 ### Ajouté
 - **Refonte, lot C-Historique-4** — dans l'onglet « Journal des modifications » de
   l'Historique : un champ de recherche « Nom, détail… » filtre les lignes par élément ou par
   texte du changement, combiné à aucune autre recherche (filtre client, même patron que les
   autres recherches de l'écran).
+
+## [0.65.0] - 2026-12-06
+
+### Ajouté
+- **Refonte, lot C-Historique-3** — un bouton « Tous les pipelines ▾ » dans les filtres de
+  l'Historique ouvre un menu de tous les pipelines ; en choisir un filtre le tableau à ses seuls
+  runs et remplace le bouton par une puce « Pipeline : *Nom* × », qui revient à « Tous les
+  pipelines » en un clic. Se combine avec le filtre de statut et la recherche libre déjà
+  existants.
 
 ## [0.64.1] - 2026-12-02
 
