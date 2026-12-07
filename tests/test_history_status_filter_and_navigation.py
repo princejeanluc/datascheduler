@@ -286,6 +286,27 @@ def test_history_view_table_groups_todays_runs_under_a_day_header(qapp, test_db)
     assert view._run_ids[1] == run.id
 
 
+def test_exec_table_has_no_internal_scrollbar_and_grows_with_visible_rows(qapp, test_db):
+    """Signalement utilisateur (lot C-Historique-5) : avec beaucoup de lignes, le tableau
+    "Exécutions" devenait un minuscule encart avec sa propre barre de défilement (défilement
+    imbriqué dans le défilement global de la page, peu lisible). Le tableau ne doit plus avoir de
+    barre de défilement interne et doit grandir avec le nombre de lignes VISIBLES — une ligne
+    masquée par un filtre ne doit pas compter dans sa hauteur."""
+    from PySide6.QtCore import Qt as Qt2
+
+    from ui.main_window.history_view import HistoryView
+
+    for i in range(5):
+        _make_run(f"hist-sizing-{i}", "SUCCESS")
+
+    view = HistoryView()
+    assert view.table.verticalScrollBarPolicy() == Qt2.ScrollBarAlwaysOff
+    height_all = view.table.height()
+
+    view._set_active_status("FAILED")  # aucun run en échec ici : toutes les lignes se cachent
+    assert view.table.height() < height_all
+
+
 def test_history_view_rows_exported_distinguishes_zero_from_none(qapp, test_db):
     """A6 : "0" quand rows_exported vaut réellement 0, "—" seulement quand il est absent — les
     deux cas rendaient autrefois le même tiret."""

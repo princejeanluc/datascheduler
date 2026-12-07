@@ -98,3 +98,16 @@ Aucune.
 ## Questions ouvertes
 Aucune contradiction fiche/code/maquette au-delà de l'écart volontaire déjà noté plus haut
 (« Période… », regroupement de lignes, texte de pied partagé avec C10).
+
+## Addendum : défilement imbriqué des tableaux (même lot, même branche)
+Retour utilisateur sur une capture du lot : même en filtrant, un tableau qui renvoie beaucoup de
+lignes laissait peu de place visible — le `QTableWidget` ("Exécutions" comme "Journal des
+modifications") gardait son `sizeHint` par défaut (quelques lignes) et affichait sa **propre**
+barre de défilement, imbriquée dans le défilement global de la page (`QScrollArea`, point 12 de
+« À garder tel quel » de la fiche). Corrigé par un helper partagé
+`ui/main_window/widgets.py::_size_table_to_rows` : désactive la barre de défilement interne
+(`Qt.ScrollBarAlwaysOff`) et fixe la hauteur du tableau à la somme des lignes **visibles**
+(`setFixedHeight`, recalculé à chaque `_apply_filters()`/reconstruction) — la page entière défile
+pour voir le reste, un seul défilement au lieu de deux imbriqués. Aucun impact base/export/heures.
+Tests ajoutés : `test_exec_table_has_no_internal_scrollbar_and_grows_with_visible_rows`,
+`test_audit_table_has_no_internal_scrollbar_and_grows_with_rows`.

@@ -46,6 +46,10 @@ bas pour son introduction).
   100 derniers runs tous pipelines confondus, qui pouvait rendre un pipeline peu actif invisible
   sans aucun signal quand les pipelines et l'historique s'accumulent. Un pied « N exécutions sur
   <période> · charger les suivantes » permet de paginer au-delà de la première page.
+- Les tableaux « Exécutions » et « Journal des modifications » de l'Historique n'ont plus leur
+  propre barre de défilement (défilement imbriqué dans celui de la page, peu lisible dès que le
+  filtrage renvoyait beaucoup de lignes) : ils grandissent avec le nombre de lignes visibles, et
+  c'est la page entière qui défile pour voir le reste.
 
 ## [0.66.0] - 2026-12-07
 

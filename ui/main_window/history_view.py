@@ -19,7 +19,7 @@ from ui.graph_editor.run_status import node_status_text, format_step_duration
 from .widgets import (
     _icon, _action_btn, _configure_columns, _make_search_input, _make_empty_label,
     _make_subtitle, _STATUS_BADGE, _status_str, FONT_MONO, _make_status_badge,
-    RunFrequencyHeatmap, HeatmapMonthMarkers, make_heatmap_legend,
+    RunFrequencyHeatmap, HeatmapMonthMarkers, make_heatmap_legend, _size_table_to_rows,
 )
 
 _HEATMAP_DAYS = 90
@@ -752,6 +752,8 @@ class HistoryView(QWidget):
                     break
             self.table.setRowHidden(row, not has_visible)
 
+        _size_table_to_rows(self.table)
+
     def _on_search_changed(self, text: str):
         """La recherche filtre à la fois le tableau des exécutions (déjà couvert par
         _apply_filters) et la section "Fréquence d'exécution", qui ne montre par défaut que les
@@ -1434,6 +1436,7 @@ class HistoryView(QWidget):
                 item.setForeground(QColor(COLORS[color_key]))
                 table.setItem(r_idx, c_idx, item)
             table.setRowHeight(r_idx, 36)
+        _size_table_to_rows(table)
         return table
 
     def _refresh_audit_log(self, *_args):

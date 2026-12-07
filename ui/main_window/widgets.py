@@ -106,6 +106,22 @@ def _configure_columns(table: QTableWidget, stretch_cols: set) -> None:
         )
 
 
+def _size_table_to_rows(table: QTableWidget) -> None:
+    """Désactive le défilement interne d'un QTableWidget intégré à une vue qui défile déjà
+    globalement (QScrollArea unique, ex. history_view.py) — sans ceci, le tableau garde son
+    sizeHint par défaut (quelques lignes à peine) et fait apparaître sa propre barre de
+    défilement dès que le filtrage/la pagination renvoie beaucoup de lignes : un défilement
+    imbriqué dans un défilement, peu lisible (signalement utilisateur, lot C-Historique-5).
+    Dimensionne le widget à la hauteur exacte de ses lignes VISIBLES (un en-tête de groupe ou une
+    ligne masquée par un filtre ne compte pas) : la page entière défile pour montrer le reste.
+    """
+    table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    rows_h = sum(
+        table.rowHeight(r) for r in range(table.rowCount()) if not table.isRowHidden(r)
+    )
+    table.setFixedHeight(table.horizontalHeader().height() + rows_h + 2 * table.frameWidth() + 2)
+
+
 def _filter_table_rows(table: QTableWidget, needle: str, columns: list) -> None:
     """Cache les lignes qui ne contiennent pas `needle` (insensible à la casse)
     dans les colonnes indiquées — fonctionne pour les cellules texte (QTableWidgetItem),

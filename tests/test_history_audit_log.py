@@ -58,6 +58,22 @@ def test_audit_table_empty_when_no_events(qapp, test_db):
     assert table.rowCount() == 0
 
 
+def test_audit_table_has_no_internal_scrollbar_and_grows_with_rows(qapp, test_db):
+    """Même correctif que le tableau "Exécutions" (lot C-Historique-5) : la table du Journal des
+    modifications ne doit pas non plus faire apparaître sa propre barre de défilement."""
+    from PySide6.QtCore import Qt
+
+    from database import db_manager as db
+    from ui.main_window.history_view import HistoryView
+
+    for i in range(5):
+        db.log_audit_event("pipeline_created", pipeline_id=i, pipeline_name=f"audit-sizing-{i}")
+
+    table = HistoryView._build_audit_table(db.get_audit_events())
+    assert table.verticalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    assert table.height() > table.horizontalHeader().height()
+
+
 def test_event_type_label_and_color_covers_known_and_unknown_types():
     """A11 : seuls les 6 types connus ont un libellé/couleur dédiés — un type futur (B6 :
     connexion, requête, réglage) retombe sur le texte brut + text_main, jamais un crash."""
