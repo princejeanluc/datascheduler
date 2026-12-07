@@ -178,6 +178,66 @@ def test_pipeline_filter_clear_restores_all_pipelines_and_the_dropdown_button(qa
     assert view._chip_pipeline_filter.isHidden()
 
 
+def test_period_selector_defaults_to_7_days_and_excludes_older_runs(qapp, test_db):
+    """C1/B4 (lot C-Historique-5) : le bouton "7 j" est actif par défaut et borne la requête — un
+    run plus ancien que la fenêtre n'apparaît pas tant qu'une période plus large n'est pas
+    choisie."""
+    from datetime import datetime, timedelta
+
+    from database.models import PipelineRun
+    from ui.main_window.history_view import HistoryView
+
+    recent = _make_run("hist-period-recent", "SUCCESS")
+    old = _make_run("hist-period-old", "SUCCESS")
+    with db.get_session() as s:
+        s.get(PipelineRun, old.id).started_at = datetime.utcnow() - timedelta(days=30)
+
+    view = HistoryView()
+    assert view._period_hours == 24 * 7
+    assert _visible_pipeline_names(view) == ["hist-period-recent"]
+
+    view._on_period_changed(24 * 90)
+    assert sorted(_visible_pipeline_names(view)) == ["hist-period-old", "hist-period-recent"]
+
+
+def test_runs_footer_shows_count_and_hides_load_more_when_everything_fits(qapp, test_db):
+    """C2 : le pied affiche le compte total de la période, et "charger les suivantes" reste
+    caché quand tout est déjà chargé (moins d'une page)."""
+    from ui.main_window.history_view import HistoryView
+
+    _make_run("hist-footer-a", "SUCCESS")
+    _make_run("hist-footer-b", "SUCCESS")
+
+    view = HistoryView()
+    assert view._lbl_runs_footer.text() == "2 exécutions sur 7 jours"
+    assert view._btn_load_more.isHidden()
+
+
+def test_load_more_runs_appends_the_next_page_without_duplicating_rows(qapp, test_db, monkeypatch):
+    """C2 : "charger les suivantes" ajoute la page suivante à la fin du tableau, sans recharger
+    ni dupliquer les lignes déjà affichées — page réduite à 2 par monkeypatch pour ne pas avoir à
+    créer une centaine de runs dans le test."""
+    import ui.main_window.history_view as history_view_module
+    from ui.main_window.history_view import HistoryView
+
+    monkeypatch.setattr(history_view_module, "_RUNS_PAGE_SIZE", 2)
+
+    names = [f"hist-loadmore-{i}" for i in range(3)]
+    for name in names:
+        _make_run(name, "SUCCESS")
+
+    view = HistoryView()
+    first_page = _visible_pipeline_names(view)
+    assert len(first_page) == 2
+    assert not view._btn_load_more.isHidden()
+
+    view._load_more_runs()
+    all_visible = _visible_pipeline_names(view)
+    assert sorted(all_visible) == sorted(names)
+    assert len(all_visible) == len(set(all_visible)) == 3
+    assert view._btn_load_more.isHidden()
+
+
 def test_history_view_tabs_switch_between_executions_and_modifications(qapp, test_db):
     from ui.main_window.history_view import HistoryView
 

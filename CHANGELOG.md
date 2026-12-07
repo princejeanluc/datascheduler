@@ -38,6 +38,15 @@ bas pour son introduction).
   `cancel_event`, moteur en graphe, dépendances) ; les documents de cadrage d'origine et
   `docs/documentation.html` sont marqués comme historiques.
 
+## [0.67.0] - 2026-12-07
+
+### Ajouté
+- **Refonte, lot C-Historique-5** — le tableau « Exécutions » de l'Historique se charge
+  maintenant par période (24 h / 7 j / 30 j / 90 j, 7 j par défaut) plutôt qu'un flux brut des
+  100 derniers runs tous pipelines confondus, qui pouvait rendre un pipeline peu actif invisible
+  sans aucun signal quand les pipelines et l'historique s'accumulent. Un pied « N exécutions sur
+  <période> · charger les suivantes » permet de paginer au-delà de la première page.
+
 ## [0.66.0] - 2026-12-07
 
 ### Ajouté

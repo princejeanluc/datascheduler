@@ -37,6 +37,15 @@ _STATUS_FILTER_OPTIONS = [
     ("Annulé", "CANCELLED"),
 ]
 
+# C1 (lot C-Historique-5, B4) : sélecteur de période du tableau "Exécutions" — même patron que
+# resources_view.py::_RANGES (boutons segmentés en heures). "Période…" (date libre) n'est pas
+# construit, voir la note d'impact du lot. Le libellé de pied (plus long, "7 jours") est séparé du
+# libellé de bouton ("7 j") pour coller au texte exact de la maquette aux deux endroits.
+_PERIOD_OPTIONS = [("24 h", 24), ("7 j", 24 * 7), ("30 j", 24 * 30), ("90 j", 24 * 90)]
+_PERIOD_FOOTER_LABEL = {24: "24 heures", 24 * 7: "7 jours", 24 * 30: "30 jours", 24 * 90: "90 jours"}
+_DEFAULT_PERIOD_HOURS = 24 * 7
+_RUNS_PAGE_SIZE = 100
+
 # Jours/mois en français écrits en dur (A5/A9) — même raison que dashboard_view.py : pas de
 # dépendance à la locale système.
 _DAYS_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -460,6 +469,23 @@ class HistoryView(QWidget):
         filters_row.addWidget(self.inp_search)
         exec_layout.addLayout(filters_row)
 
+        # C1 (lot C-Historique-5) : sélecteur de période, sur sa propre ligne (écart volontaire
+        # avec la maquette, voir la note d'impact) — borne la requête chargée par refresh(),
+        # remplace le flux brut à 100 runs de get_recent_runs.
+        self._period_hours = _DEFAULT_PERIOD_HOURS
+        self._period_buttons = {}
+        period_row = QHBoxLayout()
+        period_row.setSpacing(8)
+        for label, hours in _PERIOD_OPTIONS:
+            btn = QPushButton(label)
+            btn.setFixedHeight(30)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.clicked.connect(lambda _, h=hours: self._on_period_changed(h))
+            self._period_buttons[hours] = btn
+            period_row.addWidget(btn)
+        period_row.addStretch()
+        exec_layout.addLayout(period_row)
+
         freq_frame = QFrame(); freq_frame.setObjectName("card")
         freq_layout = QVBoxLayout(freq_frame)
         freq_layout.setContentsMargins(20, 16, 20, 16)
@@ -525,6 +551,28 @@ class HistoryView(QWidget):
         )
         self._empty_label.setVisible(False)
         exec_layout.addWidget(self._empty_label)
+
+        # C2 (lot C-Historique-5) : pied "N exécutions sur <période>" + "charger les suivantes" —
+        # texte de la maquette partagé avec la légende de C10 (durée vs habitude, hors périmètre,
+        # bloqué par B5) ; seule la partie compte + pagination est reprise ici.
+        footer_row = QHBoxLayout()
+        self._lbl_runs_footer = QLabel("")
+        self._lbl_runs_footer.setStyleSheet(f"color: {COLORS['text_dim']}; font-size: 11.5px;")
+        footer_row.addWidget(self._lbl_runs_footer)
+        footer_row.addStretch()
+        self._btn_load_more = QPushButton("charger les suivantes")
+        self._btn_load_more.setFlat(True)
+        self._btn_load_more.setCursor(Qt.PointingHandCursor)
+        self._btn_load_more.setStyleSheet(
+            f"QPushButton {{ background: transparent; border: none; color: {COLORS['accent']}; "
+            f"font-size: 11.5px; }}"
+            f"QPushButton:hover {{ text-decoration: underline; }}"
+        )
+        self._btn_load_more.clicked.connect(self._load_more_runs)
+        self._btn_load_more.setVisible(False)
+        footer_row.addWidget(self._btn_load_more)
+        exec_layout.addLayout(footer_row)
+
         exec_layout.addStretch()
 
         self._tabs_stack.addWidget(exec_page)
@@ -568,6 +616,7 @@ class HistoryView(QWidget):
         layout.addWidget(stack_host)
         self._set_active_tab(0)
         self._set_active_status(None)
+        self._set_active_period(_DEFAULT_PERIOD_HOURS)
 
         self.refresh()
 
@@ -604,6 +653,25 @@ class HistoryView(QWidget):
                 f"QPushButton:hover {{ border-color: {COLORS['accent']}; color: {COLORS['text_main']}; }}"
             )
         self._apply_filters()
+
+    def _on_period_changed(self, hours: int) -> None:
+        self._set_active_period(hours)
+        self.refresh()
+
+    def _set_active_period(self, hours: int) -> None:
+        """C1 (lot C-Historique-5) : sélecteur de période du tableau "Exécutions" — même patron
+        visuel que _set_active_status ci-dessus / ResourcesView._set_active_range."""
+        self._period_hours = hours
+        for h, btn in self._period_buttons.items():
+            active = h == hours
+            btn.setStyleSheet(
+                f"QPushButton {{ border-radius: 15px; padding: 0 14px; font-size: 12px; "
+                f"font-weight: {'700' if active else '500'}; "
+                f"background: {COLORS['bg_active'] if active else 'transparent'}; "
+                f"color: {COLORS['text_main'] if active else COLORS['text_dim']}; "
+                f"border: 1px solid {COLORS['accent'] if active else COLORS['border']}; }}"
+                f"QPushButton:hover {{ border-color: {COLORS['accent']}; color: {COLORS['text_main']}; }}"
+            )
 
     def _populate_pipeline_filter_menu(self, menu: QMenu) -> None:
         """Reconstruit le menu à chaque ouverture (`aboutToShow`) plutôt qu'une fois à la
@@ -1141,7 +1209,7 @@ class HistoryView(QWidget):
         self.open_atelier_run_requested.emit(pipeline_id, run_id, failed_step_key)
 
     def refresh(self):
-        from datetime import datetime
+        from datetime import datetime, timedelta
 
         from database import db_manager as db
 
@@ -1156,30 +1224,47 @@ class HistoryView(QWidget):
 
         self._refresh_frequency(search=self.inp_search.text().strip())
         self._refresh_audit_log()
-        runs = db.get_recent_runs(limit=100)
-        self.table.setVisible(bool(runs))
-        self._empty_label.setVisible(not runs)
 
-        # A5 : groupes de jours (AUJOURD'HUI/HIER/date) — jour calculé dans le fuseau réglé, même
-        # conversion que la colonne Heure (pas le fuseau UTC de stockage). `display_rows` entrelace
-        # des lignes d'en-tête (non sélectionnables, `setSpan` sur toute la largeur) et des lignes
-        # de run dans le même QTableWidget — un seul tableau, jamais plusieurs (question 6 du
-        # plan).
-        today = to_display(datetime.utcnow()).date()
-        display_rows: list = []
-        last_day = None
-        for run in runs:
-            day = to_display(run.started_at).date() if run.started_at else None
-            if day != last_day:
-                display_rows.append((None, _day_group_label(day, today) if day else "—"))
-                last_day = day
-            display_rows.append((run, None))
-
+        # B4/C1 (lot C-Historique-5) : la fenêtre chargée est bornée par la période active
+        # (self._period_hours) plutôt que le flux brut à 100 runs de get_recent_runs, que ce
+        # dernier garde pour ses autres appelants (Dashboard, scheduler).
+        self._runs_since = datetime.utcnow() - timedelta(hours=self._period_hours)
+        self._runs_offset = 0
+        self._runs_total = db.count_runs_since(since=self._runs_since)
         self._run_ids = []       # index ligne → run_id (None pour une ligne d'en-tête de groupe)
         self._run_errors = {}    # index ligne → run.error_message (A2, recherche étendue)
         self._run_pipeline_ids = {}   # index ligne → run.pipeline_id (C8, filtre pipeline)
-        self.table.setRowCount(len(display_rows))
-        for r_idx, (run, header_label) in enumerate(display_rows):
+        self._last_run_day = None     # jour du dernier en-tête posé (continuité entre pages, C2)
+        self.table.setRowCount(0)
+
+        runs = db.get_runs_page(since=self._runs_since, offset=0, limit=_RUNS_PAGE_SIZE)
+        self.table.setVisible(bool(runs))
+        self._empty_label.setVisible(not runs)
+        self._append_runs(runs)
+        self._update_runs_footer()
+        self._apply_filters()
+
+    def _append_runs(self, runs) -> None:
+        """Construit les lignes (A5 : en-têtes de jour AUJOURD'HUI/HIER/date, non sélectionnables,
+        fusionnées sur toute la largeur, + lignes de run) et les ajoute à la fin du tableau —
+        réutilisé par refresh() (première page) et _load_more_runs() (C2, pages suivantes) :
+        self._last_run_day assure qu'une page qui continue le même jour que la précédente ne
+        répète pas son en-tête."""
+        from datetime import datetime
+
+        today = to_display(datetime.utcnow()).date()
+        display_rows: list = []
+        for run in runs:
+            day = to_display(run.started_at).date() if run.started_at else None
+            if day != self._last_run_day:
+                display_rows.append((None, _day_group_label(day, today) if day else "—"))
+                self._last_run_day = day
+            display_rows.append((run, None))
+
+        start = self.table.rowCount()
+        self.table.setRowCount(start + len(display_rows))
+        for offset, (run, header_label) in enumerate(display_rows):
+            r_idx = start + offset
             if run is None:
                 self._run_ids.append(None)
                 self.table.setSpan(r_idx, 0, 1, 8)
@@ -1245,7 +1330,25 @@ class HistoryView(QWidget):
 
             self.table.setRowHeight(r_idx, 44)
 
+    def _load_more_runs(self) -> None:
+        """C2 : "charger les suivantes" — ajoute la page suivante de la même période à la fin du
+        tableau, sans recharger ni dupliquer les lignes déjà affichées."""
+        from database import db_manager as db
+
+        self._runs_offset += _RUNS_PAGE_SIZE
+        more = db.get_runs_page(since=self._runs_since, offset=self._runs_offset, limit=_RUNS_PAGE_SIZE)
+        self._append_runs(more)
+        self._update_runs_footer()
         self._apply_filters()
+
+    def _update_runs_footer(self) -> None:
+        n = self._runs_total
+        period_label = _PERIOD_FOOTER_LABEL.get(self._period_hours, "")
+        self._lbl_runs_footer.setText(
+            f"{n} exécution{'s' if n != 1 else ''} sur {period_label}"
+        )
+        loaded = sum(1 for i in self._run_ids if i is not None)
+        self._btn_load_more.setVisible(loaded < n)
 
     def _on_row_dbl_click(self, index):
         self._open_log(index.row())

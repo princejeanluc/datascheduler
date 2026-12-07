@@ -42,7 +42,7 @@ C'est le besoin **B4** de la fiche Historique, qui débloque **C1** (sélecteur 
 ## Fichiers touchés
 | Fichier | Nature du changement |
 |---|---|
-| `database/db_manager.py` | `_migrate` : index `ix_pipeline_runs_started_at` (additif). Deux nouvelles fonctions : `get_runs_page(since, offset, limit)`, `count_runs(since)`. |
+| `database/db_manager.py` | `_migrate` : index `ix_pipeline_runs_started_at` (additif). Deux nouvelles fonctions : `get_runs_page(since, offset, limit)`, `count_runs_since(since)` — nommée `_since` pour ne pas entrer en collision avec `count_runs(pipeline_id)`, déjà existante (nombre total d'exécutions d'UN pipeline, lot A-Pipelines) et silencieusement écrasée lors d'un premier essai, détecté par `test_db_manager.py::test_count_runs`. |
 | `ui/main_window/history_view.py` | Sélecteur de période (nouveau, pattern repris de `resources_view.py::_set_active_range`), pied de pagination, `refresh()` découpé pour charger la première page bornée par la période, `_append_runs()` extrait pour réutiliser la construction des lignes/en-têtes de jour entre le premier chargement et « charger les suivantes ». |
 | `tests/test_history_status_filter_and_navigation.py` | Tests ajoutés pour le sélecteur de période et la pagination. |
 | `tests/test_db_manager.py` | Tests ajoutés pour `get_runs_page` et `count_runs`. |
@@ -69,8 +69,8 @@ dans le tableau (colonne Heure) continuent de passer par `fmt_time` (A13), incha
 
 ## Noms publics
 Aucun renommage. `get_recent_runs` reste tel quel (appelants : `dashboard_view.py`,
-`core/scheduler.py`) ; `get_runs_page`/`count_runs` sont de nouvelles fonctions, aucun appelant
-existant à adapter.
+`core/scheduler.py`) ; `get_runs_page`/`count_runs_since` sont de nouvelles fonctions, aucun
+appelant existant à adapter. `count_runs(pipeline_id)` (lot A-Pipelines) n'est pas touchée.
 
 ## Tests
 - Tests existants concernés (grep sur `history_view.py`, `db_manager.py` côté runs) :

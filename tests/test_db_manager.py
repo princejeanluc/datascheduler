@@ -249,6 +249,33 @@ def test_count_runs(test_db):
     assert db.count_runs(pipeline_id) == 3
 
 
+def test_get_runs_page_and_count_runs_since_filter_and_paginate(test_db):
+    """B4 (lot C-Historique-5) : get_runs_page/count_runs_since bornent par période (`since`) et
+    paginent par offset/limit, sans doublon ni perte entre deux pages consécutives — contrairement
+    à get_recent_runs (flux brut à plafond fixe, inchangé, toujours utilisé par le Dashboard et le
+    scheduler)."""
+    from datetime import datetime, timedelta
+
+    pipeline_id = db.create_pipeline(name="runs-page-test").id
+    for _ in range(5):
+        run = db.create_run(pipeline_id)
+        db.finish_run(run.id, status="SUCCESS")
+
+    assert db.count_runs_since() == 5
+    assert len(db.get_runs_page(limit=100)) == 5
+
+    page1 = db.get_runs_page(offset=0, limit=2)
+    page2 = db.get_runs_page(offset=2, limit=2)
+    assert len(page1) == 2
+    assert len(page2) == 2
+    assert {r.id for r in page1} & {r.id for r in page2} == set()
+
+    # Une période qui exclut tout (depuis le futur) ne renvoie rien, sans erreur.
+    future = datetime.utcnow() + timedelta(days=1)
+    assert db.count_runs_since(since=future) == 0
+    assert db.get_runs_page(since=future) == []
+
+
 # ──────────────────────────────────────────────
 #  VISIBILITÉ DES RUNS EN COURS (chantier N)
 # ──────────────────────────────────────────────

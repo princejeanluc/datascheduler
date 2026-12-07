@@ -441,6 +441,15 @@ def _migrate(engine) -> None:
             ))
             conn.commit()
 
+        # Pagination par période de l'Historique (refonte, lot C-Historique-5, B4) — index
+        # seulement, aucune colonne : accélère get_runs_page/count_runs_since qui filtrent et
+        # trient sur started_at. Sans effet sur la forme des lignes, donc sans impact sur un
+        # ancien worker.
+        conn.execute(text(
+            "CREATE INDEX IF NOT EXISTS ix_pipeline_runs_started_at ON pipeline_runs(started_at)"
+        ))
+        conn.commit()
+
 
 def init_db(db_path: Path = None) -> None:
     """Initialise le moteur et crée les tables si elles n'existent pas."""
@@ -1555,6 +1564,32 @@ def get_recent_runs(limit: int = 100) -> list[PipelineRun]:
             .limit(limit)
             .all()
         )
+
+
+def get_runs_page(since=None, offset: int = 0, limit: int = 100) -> list[PipelineRun]:
+    """Historique, tableau "Exécutions" (refonte, lot C-Historique-5, B4) : page de runs bornée
+    par une période (`since`, optionnelle) plutôt que le flux brut à plafond fixe de
+    `get_recent_runs` — `get_recent_runs` reste inchangé, toujours utilisé par le Dashboard et le
+    scheduler."""
+    with get_session() as s:
+        q = s.query(PipelineRun).options(joinedload(PipelineRun.pipeline))
+        if since is not None:
+            q = q.filter(PipelineRun.started_at >= since)
+        return q.order_by(PipelineRun.started_at.desc()).offset(offset).limit(limit).all()
+
+
+def count_runs_since(since=None) -> int:
+    """Compte accompagnant get_runs_page — pied "N exécutions sur <période>" et visibilité du
+    bouton "charger les suivantes". Nommée différemment de `count_runs(pipeline_id)`, déjà
+    existante (nombre total d'exécutions d'UN pipeline, lot A-Pipelines) : même thème, portée
+    différente — pas un remplacement."""
+    from sqlalchemy import func
+
+    with get_session() as s:
+        q = s.query(func.count(PipelineRun.id))
+        if since is not None:
+            q = q.filter(PipelineRun.started_at >= since)
+        return q.scalar() or 0
 
 
 def get_run_counts_by_day(days: int = 30, pipeline_id: int | None = None) -> list[dict]:
