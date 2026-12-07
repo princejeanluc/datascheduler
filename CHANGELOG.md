@@ -38,6 +38,13 @@ bas pour son introduction).
   `cancel_event`, moteur en graphe, dépendances) ; les documents de cadrage d'origine et
   `docs/documentation.html` sont marqués comme historiques.
 
+## [0.64.1] - 2026-12-02
+
+### Corrigé
+- **Refonte, lot C-Requetes-SQL-3** — la barre d'état de l'atelier Requêtes SQL affiche
+  « lecture seule (SELECT) » quand la requête ouverte est classée lecture par `classify_sql`,
+  comme prévu par la maquette (oublié dans le lot C-Requetes-SQL-2).
+
 ## [0.64.0] - 2026-12-02
 
 ### Ajouté
