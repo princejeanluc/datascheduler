@@ -360,7 +360,10 @@ class QueriesView(QWidget):
         # la pastille d'usage, à gauche de la barre).
         self.lbl_position = QLabel("ligne 1, col 1")
         self.lbl_line_count = QLabel("1 ligne")
-        for lbl in (self.lbl_position, self.lbl_line_count):
+        # C10 : mention « lecture seule (SELECT) » quand la requête ouverte est classée READ —
+        # oubliée lors de l'implémentation initiale de C10 (lot C-Requetes-SQL-2), ajoutée ici.
+        self.lbl_readonly = QLabel("")
+        for lbl in (self.lbl_position, self.lbl_line_count, self.lbl_readonly):
             lbl.setStyleSheet(
                 f"background: transparent; color: {COLORS['text_dim']}; font-size: 11px;"
             )
@@ -562,6 +565,8 @@ class QueriesView(QWidget):
         self.lbl_position.setText(f"ligne {cursor.blockNumber() + 1}, col {cursor.columnNumber() + 1}")
         n = self.editor.editor.document().blockCount()
         self.lbl_line_count.setText(f"{n} ligne" if n == 1 else f"{n} lignes")
+        is_read = classify_sql(self.editor.text()) == "READ"
+        self.lbl_readonly.setText("lecture seule (SELECT)" if is_read else "")
 
     def _on_save_query(self):
         from database import db_manager as db

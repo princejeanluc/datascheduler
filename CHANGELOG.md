@@ -47,6 +47,13 @@ bas pour son introduction).
   pipelines » en un clic. Se combine avec le filtre de statut et la recherche libre déjà
   existants.
 
+## [0.64.1] - 2026-12-02
+
+### Corrigé
+- **Refonte, lot C-Requetes-SQL-3** — la barre d'état de l'atelier Requêtes SQL affiche
+  « lecture seule (SELECT) » quand la requête ouverte est classée lecture par `classify_sql`,
+  comme prévu par la maquette (oublié dans le lot C-Requetes-SQL-2).
+
 ## [0.64.0] - 2026-12-02
 
 ### Ajouté

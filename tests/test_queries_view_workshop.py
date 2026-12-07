@@ -456,6 +456,25 @@ def test_editor_status_bar_shows_cursor_position_and_line_count(qapp, test_db):
     assert view.lbl_line_count.text() == "2 lignes"
 
 
+def test_editor_status_bar_shows_read_only_mention_for_a_select_query(qapp, test_db):
+    """C10 (lot C-Requetes-SQL-3) : "lecture seule (SELECT)" dans la barre d'état quand la
+    requête ouverte est classée READ — absente pour une requête d'écriture, et mise à jour en
+    direct quand le texte change de nature."""
+    from ui.main_window.queries_view import QueriesView
+
+    q = db.create_sql_query(name="Q", sql_text="SELECT 1")
+    view = QueriesView()
+    view._select_query(q.id)
+
+    assert view.lbl_readonly.text() == "lecture seule (SELECT)"
+
+    view.editor.set_text("DELETE FROM t")
+    assert view.lbl_readonly.text() == ""
+
+    view.editor.set_text("SELECT 1")
+    assert view.lbl_readonly.text() == "lecture seule (SELECT)"
+
+
 def test_query_card_shows_the_ecrit_badge_only_for_a_write_query(qapp, test_db):
     """C10 (lot C-Requetes-SQL-2) : la pastille "écrit" n'apparaît que sur une requête classée
     WRITE par classify_sql, jamais sur une requête de lecture."""
