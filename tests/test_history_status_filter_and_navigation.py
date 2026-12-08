@@ -178,6 +178,66 @@ def test_pipeline_filter_clear_restores_all_pipelines_and_the_dropdown_button(qa
     assert view._chip_pipeline_filter.isHidden()
 
 
+def test_period_selector_defaults_to_7_days_and_excludes_older_runs(qapp, test_db):
+    """C1/B4 (lot C-Historique-5) : le bouton "7 j" est actif par défaut et borne la requête — un
+    run plus ancien que la fenêtre n'apparaît pas tant qu'une période plus large n'est pas
+    choisie."""
+    from datetime import datetime, timedelta
+
+    from database.models import PipelineRun
+    from ui.main_window.history_view import HistoryView
+
+    recent = _make_run("hist-period-recent", "SUCCESS")
+    old = _make_run("hist-period-old", "SUCCESS")
+    with db.get_session() as s:
+        s.get(PipelineRun, old.id).started_at = datetime.utcnow() - timedelta(days=30)
+
+    view = HistoryView()
+    assert view._period_hours == 24 * 7
+    assert _visible_pipeline_names(view) == ["hist-period-recent"]
+
+    view._on_period_changed(24 * 90)
+    assert sorted(_visible_pipeline_names(view)) == ["hist-period-old", "hist-period-recent"]
+
+
+def test_runs_footer_shows_count_and_hides_load_more_when_everything_fits(qapp, test_db):
+    """C2 : le pied affiche le compte total de la période, et "charger les suivantes" reste
+    caché quand tout est déjà chargé (moins d'une page)."""
+    from ui.main_window.history_view import HistoryView
+
+    _make_run("hist-footer-a", "SUCCESS")
+    _make_run("hist-footer-b", "SUCCESS")
+
+    view = HistoryView()
+    assert view._lbl_runs_footer.text() == "2 exécutions sur 7 jours"
+    assert view._btn_load_more.isHidden()
+
+
+def test_load_more_runs_appends_the_next_page_without_duplicating_rows(qapp, test_db, monkeypatch):
+    """C2 : "charger les suivantes" ajoute la page suivante à la fin du tableau, sans recharger
+    ni dupliquer les lignes déjà affichées — page réduite à 2 par monkeypatch pour ne pas avoir à
+    créer une centaine de runs dans le test."""
+    import ui.main_window.history_view as history_view_module
+    from ui.main_window.history_view import HistoryView
+
+    monkeypatch.setattr(history_view_module, "_RUNS_PAGE_SIZE", 2)
+
+    names = [f"hist-loadmore-{i}" for i in range(3)]
+    for name in names:
+        _make_run(name, "SUCCESS")
+
+    view = HistoryView()
+    first_page = _visible_pipeline_names(view)
+    assert len(first_page) == 2
+    assert not view._btn_load_more.isHidden()
+
+    view._load_more_runs()
+    all_visible = _visible_pipeline_names(view)
+    assert sorted(all_visible) == sorted(names)
+    assert len(all_visible) == len(set(all_visible)) == 3
+    assert view._btn_load_more.isHidden()
+
+
 def test_history_view_tabs_switch_between_executions_and_modifications(qapp, test_db):
     from ui.main_window.history_view import HistoryView
 
@@ -224,6 +284,51 @@ def test_history_view_table_groups_todays_runs_under_a_day_header(qapp, test_db)
     # 8 colonnes depuis le lot C-Historique-1 (C3 : colonne "Déclenchement" ajoutée).
     assert view.table.columnSpan(0, 0) == 8
     assert view._run_ids[1] == run.id
+
+
+def test_exec_table_has_no_internal_scrollbar_and_grows_with_visible_rows(qapp, test_db):
+    """Signalement utilisateur (lot C-Historique-5) : avec beaucoup de lignes, le tableau
+    "Exécutions" devenait un minuscule encart avec sa propre barre de défilement (défilement
+    imbriqué dans le défilement global de la page, peu lisible). Le tableau ne doit plus avoir de
+    barre de défilement interne et doit grandir avec le nombre de lignes VISIBLES — une ligne
+    masquée par un filtre ne doit pas compter dans sa hauteur."""
+    from PySide6.QtCore import Qt as Qt2
+
+    from ui.main_window.history_view import HistoryView
+
+    for i in range(5):
+        _make_run(f"hist-sizing-{i}", "SUCCESS")
+
+    view = HistoryView()
+    assert view.table.verticalScrollBarPolicy() == Qt2.ScrollBarAlwaysOff
+    height_all = view.table.height()
+
+    view._set_active_status("FAILED")  # aucun run en échec ici : toutes les lignes se cachent
+    assert view.table.height() < height_all
+
+
+def test_exec_table_caps_height_and_scrolls_internally_beyond_the_row_limit(qapp, test_db):
+    """Au-delà de 20 lignes visibles, le tableau arrête de grandir et retrouve sa propre barre de
+    défilement (sinon une liste nombreuse pousserait la page à une hauteur démesurée) — pour voir
+    plus que ce qui est chargé, l'utilisateur pagine via "charger les suivantes" plutôt que de
+    laisser le tableau grandir sans fin."""
+    from PySide6.QtCore import Qt as Qt2
+
+    from ui.main_window.history_view import HistoryView
+
+    for i in range(25):
+        _make_run(f"hist-cap-{i}", "SUCCESS")
+
+    view = HistoryView()
+    assert view.table.verticalScrollBarPolicy() == Qt2.ScrollBarAsNeeded
+    height_25 = view.table.height()
+
+    for i in range(25, 40):
+        _make_run(f"hist-cap-{i}", "SUCCESS")
+    view.refresh()
+
+    assert view.table.verticalScrollBarPolicy() == Qt2.ScrollBarAsNeeded
+    assert view.table.height() == height_25
 
 
 def test_history_view_rows_exported_distinguishes_zero_from_none(qapp, test_db):
